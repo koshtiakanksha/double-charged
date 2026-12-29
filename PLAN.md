@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 6, check the README text, diagram and screenshot.
+**Now:** Stage 6, confirm the setup steps work. Then Stage 7, agree on the croissant design.
 
 ## Stage 1: Setup
 
@@ -77,9 +77,9 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 ## Stage 6: README with a screenshot
 
-- [ ] Explain the bug and the fix in simple English
-- [ ] Add a small diagram of the AWS services
-- [ ] Add a screenshot of the working page and a link to it
+- [x] Explain the bug and the fix in simple English
+- [x] Add a small diagram of the AWS services
+- [x] Add a screenshot of the working page and a link to it
 - [ ] Follow the setup steps from the start to check that they work
 
 **What I will learn:** how to present a project to employers and other developers.
