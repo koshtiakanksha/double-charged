@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 3, set a small AWS budget with an email alert.
+**Now:** Stage 3, choose a region and a safe way to sign in.
 
 ## Stage 1: Setup
 
@@ -34,7 +34,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 - [x] Install the AWS command line tool (`aws`)
 - [x] Create or open my AWS account, and turn on MFA (a second sign-in check) for the root user
-- [ ] Set a small AWS budget with an email alert
+- [x] Set a small AWS budget with an email alert
 - [ ] Choose a region and a safe way to sign in, not the root user's access keys
 - [ ] Sign in, then run `aws sts get-caller-identity` to see which account I am using
 - [ ] Run `npx aws-cdk synth` to preview the AWS template without creating anything
