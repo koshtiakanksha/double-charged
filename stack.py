@@ -1,0 +1,79 @@
+from aws_cdk import (
+    CfnOutput, Duration, RemovalPolicy, Stack,
+    aws_apigatewayv2 as apigw,
+    aws_dynamodb as ddb,
+    aws_lambda as lambda_,
+    aws_lambda_event_sources as sources,
+    aws_logs as logs,
+    aws_sqs as sqs,
+)
+from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
+
+
+class DoubleChargedStack(Stack):
+    def __init__(self, scope, construct_id, **kwargs):
+        super().__init__(scope, construct_id, **kwargs)
+
+        table = ddb.Table(
+            self, "Runs",
+            partition_key=ddb.Attribute(name="pk", type=ddb.AttributeType.STRING),
+            sort_key=ddb.Attribute(name="sk", type=ddb.AttributeType.STRING),
+            billing_mode=ddb.BillingMode.PAY_PER_REQUEST,
+            time_to_live_attribute="ttl",
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+
+        def function(name, handler, env):
+            return lambda_.Function(
+                self, name,
+                runtime=lambda_.Runtime.PYTHON_3_13,
+                code=lambda_.Code.from_asset("lambda"),
+                handler=handler,
+                timeout=Duration.seconds(10),
+                environment={"TABLE": table.table_name, **env},
+                log_group=logs.LogGroup(
+                    self, f"{name}Logs",
+                    retention=logs.RetentionDays.ONE_WEEK,
+                    removal_policy=RemovalPolicy.DESTROY,
+                ),
+            )
+
+        queues = {}
+        for lane in ("naive", "safe"):
+            dlq = sqs.Queue(self, f"{lane}-dlq", retention_period=Duration.days(4))
+            queues[lane] = sqs.Queue(
+                self, f"{lane}-orders",
+                visibility_timeout=Duration.seconds(60),
+                dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=dlq),
+            )
+            worker = function(f"{lane}-worker", f"worker.{lane}", {})
+            worker.add_event_source(
+                sources.SqsEventSource(queues[lane], batch_size=1, max_concurrency=2)
+            )
+            table.grant(worker, "dynamodb:PutItem")
+
+        api_fn = function("api", "api.handler", {
+            "NAIVE_QUEUE": queues["naive"].queue_url,
+            "SAFE_QUEUE": queues["safe"].queue_url,
+            "DAILY_LIMIT": "500",
+        })
+        table.grant(api_fn, "dynamodb:Query", "dynamodb:UpdateItem")
+        for queue in queues.values():
+            queue.grant_send_messages(api_fn)
+
+        api = apigw.HttpApi(
+            self, "Api",
+            create_default_stage=False,
+            cors_preflight=apigw.CorsPreflightOptions(
+                allow_origins=["*"],
+                allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
+            ),
+        )
+        stage = api.add_stage(
+            "live", stage_name="$default", auto_deploy=True,
+            throttle=apigw.ThrottleSettings(rate_limit=10, burst_limit=20),
+        )
+        integration = HttpLambdaIntegration("ApiIntegration", api_fn)
+        api.add_routes(path="/runs", methods=[apigw.HttpMethod.POST], integration=integration)
+        api.add_routes(path="/runs/{id}", methods=[apigw.HttpMethod.GET], integration=integration)
+        CfnOutput(self, "ApiUrl", value=stage.url)

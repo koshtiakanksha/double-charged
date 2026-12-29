@@ -1,0 +1,5 @@
+aws-cdk-lib>=2.280,<3
+constructs>=10,<11
+boto3
+moto
+pytest
