@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 2, interview question 1.
+**Now:** Stage 3, open my AWS account and turn on MFA.
 
 ## Stage 1: Setup
 
@@ -21,9 +21,9 @@ We work on one step at a time. A step is ticked only after I confirm it.
 ## Stage 2: Understand worker.py
 
 - [x] Get a simple explanation of `lambda/worker.py`
-- [ ] Answer interview question 1: why use one transaction?
-- [ ] Answer interview question 2
-- [ ] Answer interview question 3
+- [x] Answer interview question 1: why use one transaction?
+- [x] Answer interview question 2
+- [x] Answer interview question 3
 - [ ] Explain `naive` and `safe` in my own words, without looking
 
 **What I will learn:** duplicate messages, idempotency, DynamoDB transactions, retries and dead-letter queues.
