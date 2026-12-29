@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 5, connect the web page to my API.
+**Now:** Stage 5, choose where to host the page.
 
 ## Stage 1: Setup
 
@@ -59,8 +59,8 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 ## Stage 5: Publish the web page
 
-- [ ] Put my `ApiUrl` in `web/index.html`
-- [ ] Test the page on my Mac
+- [x] Put my `ApiUrl` in `web/index.html`
+- [x] Test the page on my Mac
 - [ ] Choose where to host it (for example, GitHub Pages)
 - [ ] Review the limits that protect my bill: 500 runs a day and 10 requests a second
 - [ ] Publish the page and try it on my phone
