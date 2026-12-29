@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 4, read the result of my run.
+**Now:** Stage 4, read the worker logs.
 
 ## Stage 1: Setup
 
@@ -48,8 +48,8 @@ We work on one step at a time. A step is ticked only after I confirm it.
 ## Stage 4: Test on real AWS
 
 - [x] Start a run by sending `POST /runs` to my `ApiUrl`
-- [ ] Read the result with `GET /runs/{id}`
-- [ ] Find the charge rows in DynamoDB
+- [x] Read the result with `GET /runs/{id}`
+- [x] Find the charge rows in DynamoDB
 - [ ] Read the worker logs in CloudWatch
 - [ ] Check that both dead-letter queues are empty
 
