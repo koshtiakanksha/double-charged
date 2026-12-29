@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 5, choose where to host the page.
+**Now:** Stage 5, review the limits that protect my bill.
 
 ## Stage 1: Setup
 
@@ -61,11 +61,13 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 - [x] Put my `ApiUrl` in `web/index.html`
 - [x] Test the page on my Mac
-- [ ] Choose where to host it (for example, GitHub Pages)
+- [x] Choose where to host it: AWS, with S3 (stores the page) and CloudFront (delivers it)
 - [ ] Review the limits that protect my bill: 500 runs a day and 10 requests a second
-- [ ] Publish the page and try it on my phone
+- [ ] Add a private S3 bucket and CloudFront to `stack.py`, with a test
+- [ ] **(me)** Deploy again, and save the web page link it prints
+- [ ] Try the page on my phone
 
-**What I will learn:** how a web page calls an API, what CORS is, and how to protect a public API from high costs.
+**What I will learn:** how to host a website with S3 and CloudFront, how a web page calls an API, what CORS is, and how to protect a public API from high costs.
 
 **How I know it worked:** a friend can open the link, make a guess and see the result.
 
