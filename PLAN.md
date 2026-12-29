@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 4, check the dead-letter queues.
+**Now:** Stage 5, connect the web page to my API.
 
 ## Stage 1: Setup
 
@@ -51,7 +51,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 - [x] Read the result with `GET /runs/{id}`
 - [x] Find the charge rows in DynamoDB
 - [x] Read the worker logs in CloudWatch
-- [ ] Check that both dead-letter queues are empty
+- [x] Check that both dead-letter queues are empty
 
 **What I will learn:** how a request moves through API Gateway, Lambda, SQS and DynamoDB, and where to look when something breaks.
 
