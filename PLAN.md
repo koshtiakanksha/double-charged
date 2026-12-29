@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 5, try the page on my phone.
+**Now:** Stage 5, deploy the redesigned page.
 
 ## Stage 1: Setup
 
@@ -65,7 +65,9 @@ We work on one step at a time. A step is ticked only after I confirm it.
 - [x] Review the limits that protect my bill: 500 runs a day and 10 requests a second
 - [x] Add a private S3 bucket and CloudFront to `stack.py`, with a test
 - [x] **(me)** Deploy again, and save the web page link it prints
-- [ ] Try the page on my phone
+- [x] Try the page on my phone
+- [ ] Redesign the page so someone new understands it without knowing "naive" and "safe"
+- [ ] **(me)** Deploy the new page and check it
 
 **What I will learn:** how to host a website with S3 and CloudFront, how a web page calls an API, what CORS is, and how to protect a public API from high costs.
 

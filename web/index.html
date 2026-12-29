@@ -1,51 +1,171 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Double Charged</title>
+<meta name="description" content="You tap Pay twice by accident. See why one shop charges you twice and the other charges you once, live on AWS.">
 <style>
-  body { font: 18px/1.5 system-ui; max-width: 640px; margin: 48px auto; padding: 0 20px; }
-  button { font: inherit; padding: 10px 16px; margin-right: 8px; cursor: pointer; }
+  :root {
+    color-scheme: light dark;
+    --page: #e6ecef; --paper: #ffffff; --ink: #14232b; --soft: #4c5d66; --line: #b9c6cc;
+    --action: #1546c0; --on-action: #ffffff; --bad: #b0201a; --good: #0a6a3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #101a20; --paper: #1b2830; --ink: #e8eff2; --soft: #a5b5bd; --line: #42545e;
+      --action: #8fb0ff; --on-action: #0c1a3d; --bad: #ff9a92; --good: #6fd6a0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 18px/1.5 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 56px; }
+  h1 { font-size: clamp(2.1rem, 8vw, 3.4rem); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; text-wrap: balance; }
+  h2 { font-size: 1.3rem; line-height: 1.3; margin: 0 0 12px; }
+  p { margin: 0 0 12px; max-width: 60ch; }
+  a { color: var(--action); }
+  .soft { color: var(--soft); font-size: 1rem; }
+  .shops { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 28px 0; }
+  .shop { background: var(--paper); border-radius: 6px; padding: 20px; display: flex; flex-direction: column; }
+  .shop h2 { margin-bottom: 4px; }
+  .receipt { list-style: none; margin: auto 0 0; padding: 0; font: 1rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .receipt li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px dashed var(--line); }
+  .receipt .total { border-top: 2px solid var(--ink); font-size: 1.25rem; font-weight: 700; }
+  .receipt .bad { color: var(--bad); }
+  .receipt .good { color: var(--good); }
+  .choices { display: flex; gap: 12px; margin: 0 0 16px; }
+  button {
+    font: inherit; font-weight: 600; min-width: 112px; min-height: 48px; padding: 10px 20px; cursor: pointer;
+    background: var(--action); color: var(--on-action); border: 0; border-radius: 6px;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: 0.55; cursor: default; filter: none; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+  #out { min-height: 3em; font-weight: 600; }
+  section { margin-top: 28px; }
+  details { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px; }
+  summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
+  @media (max-width: 560px) { .shops { grid-template-columns: 1fr; } }
 </style>
-<h1>Double Charged</h1>
-<p>One coffee costs $5. The customer double-clicks Pay, so the same order arrives twice.</p>
-<p><b>How much does the naive shop charge?</b></p>
-<button data-guess="5">$5</button><button data-guess="10">$10</button>
-<p id="out" aria-live="polite"></p>
+</head>
+<body>
+<main>
+  <h1>You tapped Pay twice.</h1>
+  <p>You're buying one $5 coffee. The page is slow, so you tap Pay again. Now the shop has received the <b>same order two times</b>.</p>
+
+  <div class="shops">
+    <article class="shop">
+      <h2>The Forgetful Shop</h2>
+      <p class="soft">Never checks whether it has seen an order before.</p>
+      <ul class="receipt" id="forgetful"></ul>
+    </article>
+    <article class="shop">
+      <h2>The Careful Shop</h2>
+      <p class="soft">Writes down each order number and checks it first.</p>
+      <ul class="receipt" id="careful"></ul>
+    </article>
+  </div>
+
+  <h2 id="question">How much will the Forgetful Shop charge you?</h2>
+  <div class="choices" role="group" aria-labelledby="question">
+    <button data-guess="5">$5</button>
+    <button data-guess="10">$10</button>
+  </div>
+  <p id="out" role="status">Pick an answer to send both orders to two small shops running on AWS. No real money is used.</p>
+
+  <section id="why" hidden>
+    <h2>Why did this happen?</h2>
+    <p>Both shops got exactly the same two orders. The Forgetful Shop treated the second one as a new coffee. The Careful Shop saw that the order number was already in its notes, so it ignored the copy.</p>
+    <p>This happens in real life too. Slow pages, double taps and automatic retries can all send the same payment twice, so good payment systems check before they charge.</p>
+  </section>
+
+  <details>
+    <summary>How it works, for developers</summary>
+    <p>Each guess sends the same order twice to two SQS queues. Two Lambda workers read them and save the charges in DynamoDB.</p>
+    <p>The Forgetful Shop is <code>naive</code> in the code: it saves a charge for every message. The Careful Shop is <code>safe</code>: it saves an order marker and the charge in one transaction, and the marker can only be saved once. This is called idempotency.</p>
+    <p><a href="https://github.com/koshtiakanksha/double-charged">See the code on GitHub</a></p>
+  </details>
+</main>
 <script>
   const API = "https://0ookm0q86c.execute-api.us-east-1.amazonaws.com/".replace(/\/$/, "");
+  const PRICE = 5;
+  const EMPTY = { naive: { charges: 0 }, safe: { charges: 0, ignored: 0 }, done: false };
   const out = document.querySelector("#out");
+  const why = document.querySelector("#why");
   const buttons = document.querySelectorAll("button");
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
   async function call(path, options) {
-    const res = await fetch(API + path, options);
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "Something broke, and not on purpose.");
+    let res;
+    try {
+      res = await fetch(API + path, options);
+    } catch {
+      throw new Error("Could not reach the shops. Check your connection and try again.");
+    }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || "Something went wrong. Please try again in a minute.");
     return body;
+  }
+
+  function line(label, amount, className) {
+    const li = document.createElement("li");
+    li.className = className;
+    for (const text of [label, amount]) {
+      const span = document.createElement("span");
+      span.textContent = text;
+      li.append(span);
+    }
+    return li;
+  }
+
+  // Draws one receipt from the charges AWS has saved so far.
+  function receipt(id, charges, ignored, done) {
+    const rows = [];
+    for (let i = 0; i < charges; i++) {
+      rows.push(line(i ? "Same coffee again" : "1 coffee", `$${PRICE}`, i ? "bad" : ""));
+    }
+    for (let i = 0; i < ignored; i++) rows.push(line("Copy ignored", "$0", "good"));
+    const color = !done ? "" : charges > 1 ? "bad" : "good";
+    rows.push(line("You pay", done ? `$${charges * PRICE}` : "?",`total ${color}`));
+    document.querySelector(id).replaceChildren(...rows);
+  }
+
+  function show(result) {
+    receipt("#forgetful", result.naive.charges, 0, result.done);
+    receipt("#careful", result.safe.charges, result.safe.ignored, result.done);
   }
 
   async function run(guess) {
     buttons.forEach((b) => (b.disabled = true));
-    out.textContent = "Sending both orders to AWS...";
+    why.hidden = true;
+    show(EMPTY);
+    out.textContent = "Sending the same order twice to both shops…";
     try {
       const { run_id } = await call("/runs", { method: "POST" });
-      for (let i = 0; i < 20; i++) {
-        await wait(1000);
-        const r = await call("/runs/" + run_id);
-        if (!r.done) continue;
-        const naive = r.naive.charges * 5, safe = r.safe.charges * 5;
-        out.textContent = (guess === naive ? "Correct! " : "Not this time. ") +
-          `Naive shop charged $${naive}. Safe shop charged $${safe} and ignored ${r.safe.ignored} copy.`;
-        return;
+      // Usually takes a few seconds, but an SQS retry can take about a minute.
+      for (let i = 0; i < 34; i++) {
+        await wait(i < 20 ? 1000 : 5000);
+        const result = await call("/runs/" + run_id);
+        show(result);
+        if (result.done) {
+          const naive = result.naive.charges * PRICE, safe = result.safe.charges * PRICE;
+          out.textContent = (guess === naive ? "You got it. " : "Not this time. ") +
+            `The Forgetful Shop charged you $${naive} for one coffee. The Careful Shop charged you $${safe}.`;
+          why.hidden = false;
+          return;
+        }
+        if (i === 19) out.textContent = "Still working. This can take up to a minute…";
       }
-      out.textContent = "Still running. Try again in a minute.";
+      out.textContent = "This is taking longer than usual. Please try again.";
     } catch (error) {
       out.textContent = error.message;
     } finally {
       buttons.forEach((b) => (b.disabled = false));
     }
   }
+
+  show(EMPTY);
   buttons.forEach((b) => (b.onclick = () => run(Number(b.dataset.guess))));
 </script>
+</body>
 </html>
