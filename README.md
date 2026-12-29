@@ -6,6 +6,8 @@ This is a live demo of a common and costly bug, running on AWS. Each try sends t
 
 **[Try the live demo](https://d93wbr7f4yw25.cloudfront.net)**
 
+[![Two cafes get the same $5 order twice. The Forgetful Cafe charges $10. The Careful Cafe ignores the copy and charges $5.](docs/screenshot.png)](https://d93wbr7f4yw25.cloudfront.net)
+
 | | What it does with the second copy | You pay |
 |---|---|---|
 | **The Forgetful Cafe** (`naive` in the code) | Charges again | $10 |
@@ -31,6 +33,26 @@ When the second copy arrives, the marker already exists. The whole transaction f
 - **If something else goes wrong,** the error is raised and SQS tries again. After 3 failed tries, the message moves to a dead-letter queue instead of being lost.
 
 This is called **idempotency**: handling the same order twice has the same result as handling it once. The code is in [`lambda/worker.py`](lambda/worker.py).
+
+## How it works on AWS
+
+```mermaid
+flowchart LR
+    you([Your browser]) -->|opens the page| cf[CloudFront] --> s3[(S3: web page)]
+    you -->|sends the order| gw[API Gateway] --> api[Lambda: api]
+    api -->|2 copies| q1[SQS: naive orders] --> naive[Lambda: naive]
+    api -->|2 copies| q2[SQS: safe orders] --> safe[Lambda: safe]
+    naive -->|2 charges| db[(DynamoDB)]
+    safe -->|1 marker + 1 charge| db
+```
+
+1. **CloudFront** delivers the web page, which is stored in a private **S3** bucket.
+2. **API Gateway** receives your order and passes it to the `api` **Lambda** function.
+3. `api` puts two copies of the order in each **SQS** queue.
+4. The `naive` and `safe` **Lambda** functions handle the copies and save the charges in **DynamoDB**.
+5. The page asks `api` for the result, which it reads from DynamoDB.
+
+Each queue also has a dead-letter queue for messages that fail 3 times. Everything is defined in Python with the AWS CDK, in [`stack.py`](stack.py).
 
 ## Run the tests
 

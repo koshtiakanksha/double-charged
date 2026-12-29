@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 5, deploy the cafe page. Then Stage 6, check the README text.
+**Now:** Stage 6, check the README text, diagram and screenshot.
 
 ## Stage 1: Setup
 
@@ -69,7 +69,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 - [x] Redesign the page so someone new understands it without knowing "naive" and "safe"
 - [x] **(me)** Deploy the new page and check it
 - [x] Design my own cafe page
-- [ ] **(me)** Deploy the cafe page and check it on my Mac and phone
+- [x] **(me)** Deploy the cafe page and check it on my Mac and phone
 
 **What I will learn:** how to host a website with S3 and CloudFront, how a web page calls an API, what CORS is, and how to protect a public API from high costs.
 
