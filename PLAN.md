@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 5, review the limits that protect my bill.
+**Now:** Stage 5, add S3 and CloudFront, then deploy again.
 
 ## Stage 1: Setup
 
@@ -62,7 +62,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 - [x] Put my `ApiUrl` in `web/index.html`
 - [x] Test the page on my Mac
 - [x] Choose where to host it: AWS, with S3 (stores the page) and CloudFront (delivers it)
-- [ ] Review the limits that protect my bill: 500 runs a day and 10 requests a second
+- [x] Review the limits that protect my bill: 500 runs a day and 10 requests a second
 - [ ] Add a private S3 bucket and CloudFront to `stack.py`, with a test
 - [ ] **(me)** Deploy again, and save the web page link it prints
 - [ ] Try the page on my phone

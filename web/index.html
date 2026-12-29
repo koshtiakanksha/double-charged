@@ -13,7 +13,7 @@
 <button data-guess="5">$5</button><button data-guess="10">$10</button>
 <p id="out" aria-live="polite"></p>
 <script>
-  const API = "PASTE_YOUR_API_URL_HERE".replace(/\/$/, "");
+  const API = "https://0ookm0q86c.execute-api.us-east-1.amazonaws.com/".replace(/\/$/, "");
   const out = document.querySelector("#out");
   const buttons = document.querySelectorAll("button");
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));

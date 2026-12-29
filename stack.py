@@ -1,10 +1,14 @@
 from aws_cdk import (
     CfnOutput, Duration, RemovalPolicy, Stack,
     aws_apigatewayv2 as apigw,
+    aws_cloudfront as cloudfront,
+    aws_cloudfront_origins as origins,
     aws_dynamodb as ddb,
     aws_lambda as lambda_,
     aws_lambda_event_sources as sources,
     aws_logs as logs,
+    aws_s3 as s3,
+    aws_s3_deployment as s3deploy,
     aws_sqs as sqs,
 )
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
@@ -61,11 +65,36 @@ class DoubleChargedStack(Stack):
         for queue in queues.values():
             queue.grant_send_messages(api_fn)
 
+        # The web page: stored in a private bucket, delivered by CloudFront.
+        bucket = s3.Bucket(
+            self, "WebBucket",
+            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            enforce_ssl=True,
+            removal_policy=RemovalPolicy.DESTROY,
+            auto_delete_objects=True,
+        )
+        site = cloudfront.Distribution(
+            self, "Site",
+            default_root_object="index.html",
+            price_class=cloudfront.PriceClass.PRICE_CLASS_100,
+            default_behavior=cloudfront.BehaviorOptions(
+                origin=origins.S3BucketOrigin.with_origin_access_control(bucket),
+                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            ),
+        )
+        s3deploy.BucketDeployment(
+            self, "UploadSite",
+            sources=[s3deploy.Source.asset("web")],
+            destination_bucket=bucket,
+            distribution=site,  # clears CloudFront's saved copy after each upload
+        )
+        site_url = f"https://{site.distribution_domain_name}"
+
         api = apigw.HttpApi(
             self, "Api",
             create_default_stage=False,
             cors_preflight=apigw.CorsPreflightOptions(
-                allow_origins=["*"],
+                allow_origins=[site_url],
                 allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
             ),
         )
@@ -77,3 +106,4 @@ class DoubleChargedStack(Stack):
         api.add_routes(path="/runs", methods=[apigw.HttpMethod.POST], integration=integration)
         api.add_routes(path="/runs/{id}", methods=[apigw.HttpMethod.GET], integration=integration)
         CfnOutput(self, "ApiUrl", value=stage.url)
+        CfnOutput(self, "SiteUrl", value=site_url)
