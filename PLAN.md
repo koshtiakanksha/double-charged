@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 3, choose a region and a safe way to sign in.
+**Now:** Stage 3, sign in from my Mac with `aws login`.
 
 ## Stage 1: Setup
 
@@ -35,7 +35,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 - [x] Install the AWS command line tool (`aws`)
 - [x] Create or open my AWS account, and turn on MFA (a second sign-in check) for the root user
 - [x] Set a small AWS budget with an email alert
-- [ ] Choose a region and a safe way to sign in, not the root user's access keys
+- [x] Choose a region (`us-east-1`) and a safe way to sign in (`aws login`), not the root user's access keys
 - [ ] Sign in, then run `aws sts get-caller-identity` to see which account I am using
 - [ ] Run `npx aws-cdk synth` to preview the AWS template without creating anything
 - [ ] **(me)** Run `cdk bootstrap` through `npx` (one-time setup for my account and region)
