@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 3, open my AWS account and turn on MFA.
+**Now:** Stage 3, set a small AWS budget with an email alert.
 
 ## Stage 1: Setup
 
@@ -33,7 +33,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 ## Stage 3: Connect my Mac to AWS and deploy
 
 - [x] Install the AWS command line tool (`aws`)
-- [ ] Create or open my AWS account, and turn on MFA (a second sign-in check) for the root user
+- [x] Create or open my AWS account, and turn on MFA (a second sign-in check) for the root user
 - [ ] Set a small AWS budget with an email alert
 - [ ] Choose a region and a safe way to sign in, not the root user's access keys
 - [ ] Sign in, then run `aws sts get-caller-identity` to see which account I am using
