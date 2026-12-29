@@ -7,6 +7,7 @@ An AWS demo that shows what happens when the same order arrives twice. The `naiv
 - I am learning AWS. Explain each change in simple English: what changed and why.
 - Make one small change at a time.
 - Run the tests after every change, and tell me the result.
+- Follow `PLAN.md`. Work on one step at a time, and tick it off only after I confirm it.
 
 ## Ask me first
 

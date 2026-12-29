@@ -1,0 +1,113 @@
+# Project plan
+
+We work on one step at a time. A step is ticked only after I confirm it.
+
+`[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
+
+**Now:** Stage 2, interview question 1.
+
+## Stage 1: Setup
+
+- [x] Create the Python environment (`.venv`) and install the packages
+- [x] Run the tests on my Mac
+- [x] Add `CLAUDE.md` with the project rules
+- [x] Put the project on GitHub
+- [x] Block Claude from running `cdk deploy`, `cdk destroy` and `cdk bootstrap`
+
+**What I will learn:** how a Python project is set up, and how tests can use a fake AWS.
+
+**How I know it worked:** the tests show `2 passed`, and the code is on GitHub.
+
+## Stage 2: Understand worker.py
+
+- [x] Get a simple explanation of `lambda/worker.py`
+- [ ] Answer interview question 1: why use one transaction?
+- [ ] Answer interview question 2
+- [ ] Answer interview question 3
+- [ ] Explain `naive` and `safe` in my own words, without looking
+
+**What I will learn:** duplicate messages, idempotency, DynamoDB transactions, retries and dead-letter queues.
+
+**How I know it worked:** I can explain why `naive` charges twice and `safe` charges once.
+
+## Stage 3: Connect my Mac to AWS and deploy
+
+- [x] Install the AWS command line tool (`aws`)
+- [ ] Create or open my AWS account, and turn on MFA (a second sign-in check) for the root user
+- [ ] Set a small AWS budget with an email alert
+- [ ] Choose a region and a safe way to sign in, not the root user's access keys
+- [ ] Sign in, then run `aws sts get-caller-identity` to see which account I am using
+- [ ] Run `npx aws-cdk synth` to preview the AWS template without creating anything
+- [ ] **(me)** Run `cdk bootstrap` through `npx` (one-time setup for my account and region)
+- [ ] **(me)** Run `cdk deploy` through `npx`, and save the `ApiUrl` it prints
+
+**What I will learn:** AWS accounts, sign-in, regions, cost alerts, and how CDK turns Python into AWS resources.
+
+**How I know it worked:** the `DoubleCharged` stack shows `CREATE_COMPLETE` in CloudFormation, and I have an `ApiUrl`.
+
+## Stage 4: Test on real AWS
+
+- [ ] Start a run by sending `POST /runs` to my `ApiUrl`
+- [ ] Read the result with `GET /runs/{id}`
+- [ ] Find the charge rows in DynamoDB
+- [ ] Read the worker logs in CloudWatch
+- [ ] Check that both dead-letter queues are empty
+
+**What I will learn:** how a request moves through API Gateway, Lambda, SQS and DynamoDB, and where to look when something breaks.
+
+**How I know it worked:** `naive` shows 2 charges, and `safe` shows 1 charge and 1 ignored.
+
+## Stage 5: Publish the web page
+
+- [ ] Put my `ApiUrl` in `web/index.html`
+- [ ] Test the page on my Mac
+- [ ] Choose where to host it (for example, GitHub Pages)
+- [ ] Review the limits that protect my bill: 500 runs a day and 10 requests a second
+- [ ] Publish the page and try it on my phone
+
+**What I will learn:** how a web page calls an API, what CORS is, and how to protect a public API from high costs.
+
+**How I know it worked:** a friend can open the link, make a guess and see the result.
+
+## Stage 6: README with a screenshot
+
+- [ ] Explain the bug and the fix in simple English
+- [ ] Add a small diagram of the AWS services
+- [ ] Add a screenshot of the working page and a link to it
+- [ ] Follow the setup steps from the start to check that they work
+
+**What I will learn:** how to present a project to employers and other developers.
+
+**How I know it worked:** someone new understands the project in about one minute.
+
+## Stage 7: Last croissant experiment
+
+The idea: two customers buy the last croissant at the same moment. The naive shop sells it twice.
+
+- [ ] Agree on the design before writing code
+- [ ] Write a test that shows the naive shop selling 2 croissants when it has 1
+- [ ] Build the safe version, which checks and lowers the stock in one step
+- [ ] Add it to the API and the web page
+- [ ] **(me)** Deploy, then test it on real AWS
+
+**What I will learn:** race conditions and DynamoDB conditional writes.
+
+**How I know it worked:** the naive shop sells 2, the safe shop sells 1, and the safe stock never goes below 0.
+
+## Stage 8: Payment crash experiment
+
+The idea: the payment goes through, but the code crashes before saving it. The retry charges the customer again.
+
+- [ ] Agree on the design before writing code, using a fake payment service (no real money)
+- [ ] Write a test that crashes after the payment, then retries
+- [ ] Build the safe version, which sends the same idempotency key on every try
+- [ ] Add it to the API and the web page
+- [ ] **(me)** Deploy, then test it on real AWS
+
+**What I will learn:** partial failures, safe retries, and why a database transaction cannot undo a payment made by another service.
+
+**How I know it worked:** after a crash and a retry, the naive shop charges twice and the safe shop charges once.
+
+## When I am finished
+
+If I no longer need the demo online, I run `cdk destroy` myself through `npx`, so that it stops costing money. This is not a numbered step because I may want to keep the demo running.
