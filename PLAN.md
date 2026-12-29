@@ -4,7 +4,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
 
-**Now:** Stage 3, run `cdk bootstrap` myself.
+**Now:** Stage 3, run `cdk deploy` myself.
 
 ## Stage 1: Setup
 
@@ -38,7 +38,7 @@ We work on one step at a time. A step is ticked only after I confirm it.
 - [x] Choose a region (`us-east-1`) and a safe way to sign in (`aws login`), not the root user's access keys
 - [x] Sign in, then run `aws sts get-caller-identity` to see which account I am using
 - [ ] Run `npx aws-cdk synth` to preview the AWS template without creating anything
-- [ ] **(me)** Run `cdk bootstrap` through `npx` (one-time setup for my account and region)
+- [x] **(me)** Run `cdk bootstrap` through `npx` (one-time setup for my account and region)
 - [ ] **(me)** Run `cdk deploy` through `npx`, and save the `ApiUrl` it prints
 
 **What I will learn:** AWS accounts, sign-in, regions, cost alerts, and how CDK turns Python into AWS resources.
