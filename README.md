@@ -1,27 +1,27 @@
 # Double Charged
 
-You tap Pay twice by accident. Does the shop charge you once or twice?
+You tap Pay twice by accident. Does the cafe charge you once or twice?
 
-This is a live demo of a common and costly bug, running on AWS. Every visit sends the same $5 order twice to two shops, and shows what each one charges. No real money is used.
+This is a live demo of a common and costly bug, running on AWS. Each try sends the same $5 coffee order twice to two cafes, and shows what each one charges. No real money is used.
 
 **[Try the live demo](https://d93wbr7f4yw25.cloudfront.net)**
 
 | | What it does with the second copy | You pay |
 |---|---|---|
-| **The Forgetful Shop** (`naive` in the code) | Charges again | $10 |
-| **The Careful Shop** (`safe` in the code) | Sees that it is a copy and ignores it | $5 |
+| **The Forgetful Cafe** (`naive` in the code) | Charges again | $10 |
+| **The Careful Cafe** (`safe` in the code) | Sees that it is a copy and ignores it | $5 |
 
 ## The bug
 
 The same order can arrive more than once. A customer taps twice, a slow connection tries again, or the message queue delivers a message a second time. Amazon SQS standard queues promise to deliver each message *at least* once, not *exactly* once.
 
-The Forgetful Shop saves a new charge for every message it receives, so two copies become two charges.
+The Forgetful Cafe saves a new charge for every message it receives, so two copies become two charges.
 
 ## The fix
 
-The Careful Shop saves two things together in one DynamoDB transaction:
+The Careful Cafe saves two things together in one DynamoDB transaction:
 
-1. **A marker** that says "this order is handled". It can only be saved if it does not exist yet.
+1. **A marker** that says "this order is handled" (the notebook in the demo). It can only be saved if it does not exist yet.
 2. **The charge.**
 
 When the second copy arrives, the marker already exists. The whole transaction fails, so no second charge is saved.
