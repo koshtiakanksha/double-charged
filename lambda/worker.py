@@ -24,6 +24,9 @@ def naive(event, context):
     """Charges every time a message arrives. This is the bug."""
     for record in event["Records"]:
         order = json.loads(record["body"])
+        if order.get("type") == "order":  # a cafe order. No type means the old coffee run
+            order_flow.run_forgetful_step(order)
+            continue
         charge = item(order["run_id"], f"naive#CHARGE#{uuid.uuid4()}")
         db.put_item(TableName=TABLE, Item=charge)
 

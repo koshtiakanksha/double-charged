@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 import uuid
 
@@ -151,13 +152,23 @@ def show_visit(visit_id, status=200):
         "tries_left": MAX_TRIES - int(rows["VISIT"]["tries"]["N"]),
         "stock": {item: int(rows[f"STOCK#{item}"]["left"]["N"]) for item in menu.STOCK},
         "tables": tables,
-        "orders": [show_order(row) for row in orders],
+        "orders": [show_order(row, rows) for row in orders],
     })
 
 
-def show_order(row):
+def show_order(row, rows={}):
+    order_id = row["sk"]["S"].removeprefix("ORDER#")
+
+    def total(kind):
+        return sum(int(money["amount"]["N"]) for sk, money in rows.items()
+                   if sk.startswith(f"{kind}#{order_id}#"))
+
     return {
-        "order_id": row["sk"]["S"].removeprefix("ORDER#"),
+        "order_id": order_id,
+        "cafe": row["cafe"]["S"],
+        "key": row["key"]["S"],
+        "charged": total("CHARGE"),
+        "refunded": total("REFUND"),
         "table": int(row["table_number"]["N"]),
         "cup_name": row["cup_name"]["S"],
         "item": row["item"]["S"],
@@ -193,6 +204,13 @@ def place_order(visit_id, body):
     surprise = body.get("surprise", "none")
     if surprise not in menu.SURPRISES:
         return reply(400, {"error": "Pick a surprise from the list."})
+    cafe = body.get("cafe", "careful")
+    if cafe not in ("careful", "forgetful"):
+        return reply(400, {"error": "Pick one of the two cafes."})
+    # Every tap on Pay for the same order sends the same key.
+    key = body.get("key", str(uuid.uuid4()))
+    if not isinstance(key, str) or not re.fullmatch(r"[0-9a-f-]{36}", key):
+        return reply(400, {"error": "That payment key is not valid."})
     rows = load_visit(visit_id)
     if not rows:
         return no_visit()
@@ -201,7 +219,9 @@ def place_order(visit_id, body):
         return reply(400, {"error": "Take a table before you order."})
     if not use_a_try(visit_id):
         return reply(429, {"error": f"You have used all {MAX_TRIES} tries for this visit."})
-    order_id = str(uuid.uuid4())
+    # Careful: the key is the order number, so a second tap finds the same order.
+    # Forgetful: ignores the key, so every tap becomes a new order.
+    order_id = key if cafe == "careful" else str(uuid.uuid4())
     row = visit_row(
         visit_id, f"ORDER#{order_id}",
         table_number={"N": str(number)},
@@ -209,12 +229,19 @@ def place_order(visit_id, body):
         item={"S": item},
         options={"M": {name: {"S": choice} for name, choice in options.items()}},
         price={"N": str(price)},
+        cafe={"S": cafe},
+        key={"S": key},
         surprise={"S": surprise},
         status={"S": "placed"},
         placed_at={"N": str(time.time_ns())},
     )
-    db.put_item(TableName=TABLE, Item=row)
-    order_flow.send_step(visit_id, order_id, "reserve")
+    try:
+        db.put_item(TableName=TABLE, Item=row, ConditionExpression="attribute_not_exists(pk)")
+    except ClientError as error:
+        if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        row = order_flow.read_order(visit_id, order_id)  # a second tap: use the first order
+    order_flow.send_step(visit_id, order_id, "reserve" if cafe == "careful" else "pay", cafe=cafe)
     return reply(202, show_order(row))
 
 

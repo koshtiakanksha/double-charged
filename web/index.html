@@ -3,396 +3,535 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Double Charged</title>
-<meta name="description" content="You tapped Pay twice. Guess what two cafes will charge you, then watch the same order run on real AWS services.">
-<meta property="og:title" content="Double Charged">
-<meta property="og:description" content="You tapped Pay twice. Guess what two cafes will charge you.">
+<title>Try to break my cafe</title>
+<meta name="description" content="Order a coffee, make something go wrong, and see what two cafes do with your money. Every order runs on real AWS services.">
+<meta property="og:title" content="Try to break my cafe">
+<meta property="og:description" content="Make something go wrong, and see what two cafes do with your money.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Figtree:wght@400;600;700&display=swap">
 <style>
-body{margin:0;background:#F6EEE4}
-a{color:#2F5D53}a:hover{color:#483929}
-button:focus-visible{outline:4px solid #CC7A62;outline-offset:3px}
+:root{--cream:#F6EEE4;--brown:#483929;--green:#2F5D53;--mint:#E0ECE2;--yellow:#F3CF8A;--red:#A63F2C;--line:#D9C5B1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--brown);font:17px/1.5 Figtree,sans-serif}
+.wrap{width:min(100% - 24px,900px,84vh);min-width:min(100% - 24px,560px);margin:0 auto}
+h1,h2{font-family:Lora,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,4.5vw,44px);padding:18px 0 10px;text-align:center}
+#scene{display:block;width:100%;height:auto;border-radius:16px 16px 0 0;background:#fff}
+#subtitle{margin:0;min-height:78px;padding:12px 20px;border-radius:0 0 16px 16px;background:var(--brown);color:#fff;font-size:20px;line-height:1.35;display:flex;align-items:center;justify-content:center;text-align:center}
+#subtitle b{color:var(--yellow)}
+#panel{padding:20px 0 32px;text-align:center;min-height:190px}
+#panel h2{font-size:26px;margin-bottom:14px;outline:0}
+#panel p{max-width:60ch;margin:0 auto 16px}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:14px}
+button{font:700 17px/1.25 Figtree,sans-serif;min-height:54px;padding:8px 20px;border:2px solid var(--green);border-radius:12px;background:var(--green);color:#fff;cursor:pointer}
+button.light{background:#fff;color:var(--green)}
+button[aria-pressed=true]{background:var(--green);color:#fff}
 button:disabled{opacity:.6;cursor:default}
-svg text{font-family:Figtree,sans-serif}
-.mv{transition:opacity .35s,transform .5s}
-@media (prefers-reduced-motion:reduce){.mv{transition:none}}
-.speech{display:none}
-@media (max-width:640px){.tag,.phone{display:none!important}#counter{position:sticky;top:0;z-index:1}.speech{display:block}}
-[hidden]{display:none!important}
-.hide-labels g.tag{display:none}
-.guess{font:700 26px Figtree,sans-serif;flex:1 1 96px;min-height:60px;border:2px solid #FFFFFF;border-radius:12px;background:transparent;color:#FFFFFF;cursor:pointer}
-.guess[aria-pressed="true"]{background:#FFFFFF;color:var(--cafe)}
+button:focus-visible,a:focus-visible,.table:focus-visible{outline:4px solid #CC7A62;outline-offset:3px}
+.bills{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:620px;margin:0 auto 18px}
+.bill{padding:14px;border-radius:14px;background:#fff}
+.bill strong{display:block;font-size:34px;line-height:1.2}
+.bill.bad strong{color:var(--red)}.bill.good strong{color:var(--green)}
+footer{background:var(--brown);color:#fff;text-align:center;padding:14px 20px;font-size:15px}
+footer a{color:var(--yellow)}
+
+/* The scene */
+#scene text{font-family:Figtree,sans-serif;font-weight:700}
+#scene #sign-text{font-family:Lora,Georgia,serif;font-weight:600}
+.mover{transition:transform var(--ms,0ms) linear}
+.fade{transition:opacity .3s}
+.off{opacity:0}
+.leg{transform-origin:0 -52px}
+.walking .leg{animation:step .5s infinite alternate ease-in-out}
+.walking .leg.b{animation-direction:alternate-reverse}
+.walking .body{animation:bob .25s infinite alternate ease-in-out}
+.sitting .leg{display:none}
+.talking .head{animation:bob .2s infinite alternate ease-in-out}
+.brewing .arm{animation:brew .35s infinite alternate ease-in-out;transform-origin:14px -104px}
+.steam{opacity:0}
+.brewing-now .steam{animation:steam 1.4s infinite ease-out}
+.brewing-now .steam.b{animation-delay:.7s}
+.sad .smile,.frown{display:none}.sad .frown{display:inline}
+.carry{display:none}.carrying .carry{display:inline}
+.table{cursor:default}
+.picking .table{cursor:pointer}
+.picking .table .top{animation:glow .8s infinite alternate}
+@keyframes step{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes bob{to{transform:translateY(-3px)}}
+@keyframes brew{to{transform:rotate(-24deg)}}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}35%{opacity:.9}100%{opacity:0;transform:translateY(-34px)}}
+@keyframes glow{to{fill:#F3CF8A}}
+@media (prefers-reduced-motion:reduce){.mover,.fade{transition:none}#scene *{animation:none!important}.picking .table .top{fill:#F3CF8A}}
+@media (max-width:600px){#subtitle{font-size:17px;min-height:88px}}
 </style>
 </head>
 <body>
-<div style="background: #F6EEE4; color: #483929; font-family: Figtree, sans-serif; font-size: 17px; line-height: 1.5">
-
-<header style="max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 40px 20px 28px; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center">
-<div style="flex: 1 1 560px; min-width: 0">
-<p style="margin: 0 0 14px; max-width: 46ch; font-size: 21px; line-height: 1.45">You order one $5 coffee. The page freezes, so you tap Pay again. Now each cafe has your order <strong>twice</strong>.</p>
-<h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 600; font-size: clamp(38px, 5.4vw, 66px); line-height: 1.04; text-wrap: balance">How much will each cafe charge you?</h1>
+<div class="wrap">
+<h1>Try to break my cafe</h1>
+<svg id="scene" viewBox="0 0 800 520" role="group" aria-label="A small cafe with a till, a coffee machine and six tables"></svg>
+<p id="subtitle" role="status"><span>Opening the cafe...</span></p>
+<main id="panel"></main>
 </div>
-<svg class="phone" viewBox="0 0 350 210" role="img" aria-label="A phone stuck on loading, with the Pay button tapped twice" style="display: block; flex: 0 1 350px; min-width: 0; height: auto">
-<path d="M50 210V30Q50 8 72 8H198Q220 8 220 30V210Z" fill="#483929"></path>
-<path d="M60 210V32Q60 18 74 18H196Q210 18 210 32V210Z" fill="#FFFFFF"></path>
-<text x="76" y="50" font-size="15" font-weight="700" fill="#483929">Your order</text>
-<text x="76" y="78" font-size="16" fill="#483929">1 coffee</text><text x="194" y="78" text-anchor="end" font-size="16" fill="#483929">$5</text>
-<path d="M76 92H194" stroke="#D9C5B1" stroke-width="2"></path>
-<rect x="76" y="108" width="118" height="44" rx="10" fill="#2F5D53"></rect>
-<text x="120" y="136" text-anchor="middle" font-size="18" font-weight="700" fill="#FFFFFF">Pay $5</text>
-<circle cx="112" cy="184" r="8" fill="none" stroke="#D9C5B1" stroke-width="3.5"></circle><path d="M112 176a8 8 0 0 1 8 8" fill="none" stroke="#483929" stroke-width="3.5" stroke-linecap="round"></path>
-<text x="128" y="189" font-size="14" fill="#483929">Loading</text>
-<g fill="none" stroke="#CC7A62" stroke-width="3"><circle cx="178" cy="120" r="13"></circle><circle cx="186" cy="142" r="13"></circle></g>
-<circle cx="178" cy="120" r="5" fill="#CC7A62"></circle><circle cx="186" cy="142" r="5" fill="#CC7A62"></circle>
-<path d="M192 114L236 92M200 146L236 156" stroke="#483929" stroke-width="2"></path>
-<text x="242" y="96" font-size="17" font-weight="700" fill="#A63F2C">First tap</text>
-<text x="242" y="162" font-size="17" font-weight="700" fill="#A63F2C">Second tap</text>
-</svg>
-</header>
-
-<div id="guesses" style="max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 0 20px 28px; display: flex; flex-wrap: wrap; gap: 20px 28px">
-<!-- Guess cards are drawn by the script below -->
-</div>
-
-<div id="counter" style="padding: 14px 20px; background: #483929; color: #FFFFFF; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: center">
-<p id="caption" aria-live="polite" style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.35"></p>
-<button type="button" id="send" disabled style="font: 700 18px Figtree, sans-serif; min-height: 50px; padding: 0 22px; border: 0; border-radius: 12px; background: #F3CF8A; color: #483929; cursor: pointer">Send my order</button>
-</div>
-
-<main id="cafes" style="max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 28px 20px 0; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end">
-<!-- Cafes are drawn by the script below -->
-</main>
-
-<div style="max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 20px 20px 0; text-align: center"><button type="button" id="labels" class="tag" style="font: 700 16px Figtree, sans-serif; min-height: 46px; padding: 0 18px; border: 2px solid #483929; border-radius: 12px; background: transparent; color: #483929; cursor: pointer">Hide AWS labels</button></div>
-
-<section style="margin-top: 32px; background: #2F5D53; color: #FFFFFF">
-<div style="max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 48px 20px; display: flex; flex-wrap: wrap; gap: 36px 64px">
-<div style="flex: 1 1 380px; min-width: 0">
-<div id="reason" hidden>
-<h2 style="margin: 0 0 12px; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.1">The notebook makes the difference</h2>
-<p style="margin: 0 0 12px; max-width: 58ch">Both cafes got the same two slips. The Forgetful Cafe treated the second one as a new coffee. The Careful Cafe found order 1 in its notebook, so it ignored the copy.</p>
-<p style="margin: 0; max-width: 58ch">Slow pages, double taps and automatic retries can all send a real payment twice. Good payment systems check before they charge.</p>
-</div>
-<div id="teaser">
-<h2 style="margin: 0 0 12px; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.1">Same slips, different bills?</h2>
-<p style="margin: 0; max-width: 58ch">Make your guess, then watch both baristas. The reason shows up here when they finish.</p>
-</div>
-</div>
-<dl style="flex: 1 1 420px; min-width: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px 20px; align-content: start">
-<dt style="font-weight: 700; color: #F3CF8A">Order slips</dt><dd style="margin: 0">Messages waiting in an Amazon SQS queue</dd>
-<dt style="font-weight: 700; color: #F3CF8A">Barista</dt><dd style="margin: 0">An AWS Lambda function that handles each slip</dd>
-<dt style="font-weight: 700; color: #F3CF8A">Till</dt><dd style="margin: 0">Every charge, saved in DynamoDB</dd>
-<dt style="font-weight: 700; color: #F3CF8A">Notebook</dt><dd style="margin: 0">Order numbers already charged, saved in DynamoDB together with the charge</dd>
-</dl>
-</div>
-</section>
-<p style="margin: 0; padding: 16px 20px; background: #483929; color: #FFFFFF; text-align: center; font-size: 15px">Every order runs on real AWS services. No real money is charged. In the code, the Forgetful Cafe is <code>naive</code> and the Careful Cafe is <code>safe</code>. <a href="https://github.com/koshtiakanksha/double-charged" style="color: #F3CF8A">See the code on GitHub</a></p>
-</div>
+<footer>No real money. Every order runs on AWS, and the amounts come from what it saved. <a href="/double-tap.html">My first experiment</a> · <a href="https://github.com/koshtiakanksha/double-charged">Code on GitHub</a></footer>
 
 <script>
 // Your API address, ending without a slash.
 const API = "https://0ookm0q86c.execute-api.us-east-1.amazonaws.com/".replace(/\/$/, "");
-const PRICE = 5;
-const STEP_MS = 2200;
 
-const CAFES = [
-  { id: 'forgetful', api: 'naive', messy: 1, neat: 0, name: 'The Forgetful Cafe', habit: 'Never checks if it has seen your order before.', alt: 'The Forgetful Cafe: a barista with messy hair serves customers with no notebook on the counter', main: '#CC7A62', dark: '#8E4537', wall: '#F8DFCF', floor: '#D3A680', wood: '#A9714A', skin: '#F0C3A0', cheek: '#E39A86', hair: '#A4572F', coat: '#E0B257', pal: '#8583B0', palSkin: '#8F5B3C', signTilt: 'rotate(-2.5 300 50)' },
-  { id: 'careful', api: 'safe', messy: 0, neat: 1, name: 'The Careful Cafe', habit: 'Writes down every order number and checks it first.', alt: 'The Careful Cafe: a barista with glasses checks a notebook of order numbers before charging', main: '#6F9C8C', dark: '#2F5D53', wall: '#E0ECE2', floor: '#D3A680', wood: '#A9714A', skin: '#A46A45', cheek: '#C07A5C', hair: '#33261F', coat: '#E0B257', pal: '#6E93B5', palSkin: '#F0C3A0', signTilt: 'rotate(0 300 50)' },
-];
+const CAFES = {
+  forgetful: { name: "The Forgetful Cafe", main: "#CC7A62", dark: "#8E4537", wall: "#F8DFCF" },
+  careful: { name: "The Careful Cafe", main: "#6F9C8C", dark: "#2F5D53", wall: "#E0ECE2" },
+};
+const TROUBLES = {
+  twice: {
+    choice: "I tap Pay twice",
+    why: "Both taps carried the same payment key. The Careful Cafe saves that key with the order, so the second tap found the first order and nothing new was charged. The Forgetful Cafe never looks at the key.",
+  },
+  drop: {
+    choice: "The barista drops my order",
+    why: "The Careful Cafe saves every step of an order. When something fails after you paid, it saves one refund. The Forgetful Cafe takes the money and never looks back.",
+  },
+  none: {
+    choice: "Nothing goes wrong",
+    why: "On a good day both cafes look the same. That is why these bugs are easy to miss. Now try it with a problem!",
+  },
+};
+const TABLES = { 1: [70, 350], 2: [185, 350], 3: [300, 350], 4: [70, 452], 5: [185, 452], 6: [300, 452] };
+const DOOR = [52, 318], TILL = [430, 452], BARISTA_HOME = [670, 300], CASHIER = [540, 300];
 
-// What each barista says at steps 0 to 4.
-const SAY = {
-    forgetful: [['Hello! What can', 'I get you?'], ['Two slips.', 'Busy day!'], ['One coffee.', 'That is $5.'], ['Another coffee!', '$5 more.'], ['Two coffees sold.', 'Next, please!']],
-    careful: [['Hello! What can', 'I get you?'], ['Two slips. Let me', 'check my notes.'], ['Order 1 is new.', '$5, and noted.'], ['Order 1 again?', 'Already charged.'], ['One order,', 'one charge.']]
-  };
-
-const guessCard = (s) => `
-<section data-card="${s.id}" aria-label="Your guess for ${s.name}" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 22px 24px 24px; border-radius: 16px; background: ${s.dark}; color: #FFFFFF; --cafe: ${s.dark}">
-<h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1.15">${s.name}</h2>
-<p style="margin: 4px 0 16px; font-size: 17px">${s.habit}</p>
-<div style="display: flex; flex-wrap: wrap; gap: 12px">
-<button type="button" class="guess" data-guess="5" aria-pressed="false">$5</button>
-<button type="button" class="guess" data-guess="10" aria-pressed="false">$10</button>
-</div>
-</section>`;
-
-const cafeScene = (s) => `
-<section data-cafe="${s.id}" aria-label="${s.name}" style="flex: 1 1 320px; min-width: 0">
-<svg viewBox="0 0 600 570" role="img" aria-label="${s.alt}" style="display: block; width: 100%; height: auto">
-<rect x="12" y="60" width="576" height="510" fill="${s.wall}"></rect>
-<rect x="12" y="500" width="576" height="70" fill="${s.floor}"></rect>
-<path d="M12 523H588M12 547H588M150 500v23M390 500v23M270 523v24M500 523v24M90 547v23M420 547v23" stroke="#B98A64" stroke-width="2"></path>
-<rect x="0" y="60" width="14" height="510" fill="${s.dark}"></rect>
-<rect x="586" y="60" width="14" height="510" fill="${s.dark}"></rect>
-
-<path d="M12 96H588V122a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0a24 24 0 0 1-48 0Z" fill="${s.main}"></path>
-<path d="M60 96h48v26a24 24 0 0 1-48 0ZM156 96h48v26a24 24 0 0 1-48 0ZM252 96h48v26a24 24 0 0 1-48 0ZM348 96h48v26a24 24 0 0 1-48 0ZM444 96h48v26a24 24 0 0 1-48 0ZM540 96h48v26a24 24 0 0 1-48 0Z" fill="#FFFFFF"></path>
-<g transform="${s.signTilt}">
-<rect x="70" y="12" width="460" height="74" rx="10" fill="${s.dark}"></rect>
-<text x="300" y="63" text-anchor="middle" fill="#FFFFFF" style="font-family: Lora, Georgia, serif; font-weight: 600; font-size: 38px">${s.name}</text>
-</g>
-
-<g>
-<rect x="28" y="162" width="172" height="136" rx="6" fill="#483929"></rect>
-<text x="44" y="190" fill="#F3CF8A" font-size="20" font-weight="800">Menu</text>
-<g fill="#FFFFFF" font-size="17" font-weight="600">
-<text x="44" y="218">Coffee</text><text x="184" y="218" text-anchor="end">$5</text>
-<text x="44" y="243">Tea</text><text x="184" y="243" text-anchor="end">$4</text>
-<text x="44" y="268">Croissant</text><text x="184" y="268" text-anchor="end">$4</text>
-</g>
-<text x="44" y="287" fill="#F3CF8A" font-size="14" font-weight="600">1 croissant left</text>
-</g>
-
-<rect x="270" y="160" width="190" height="9" rx="4" fill="${s.dark}"></rect>
-<g class="mv" data-show="slip1" opacity="0">
-<rect x="288" y="165" width="68" height="54" fill="#FFFFFF" stroke="#483929" stroke-width="2"></rect>
-<text x="322" y="188" text-anchor="middle" font-size="15" font-weight="800" fill="#483929">Order 1</text>
-<text x="322" y="207" text-anchor="middle" font-size="14" fill="#483929">coffee</text>
-</g>
-<g class="mv" data-show="slip2" opacity="0">
-<rect x="368" y="165" width="68" height="54" fill="#FFFFFF" stroke="#483929" stroke-width="2"></rect>
-<text x="402" y="188" text-anchor="middle" font-size="15" font-weight="800" fill="#483929">Order 1</text>
-<text x="402" y="207" text-anchor="middle" font-size="14" fill="#483929">coffee</text>
-</g>
-
-<g opacity="${s.messy}">
-<g transform="translate(0 14)">
-<rect x="486" y="206" width="90" height="8" fill="${s.dark}"></rect>
-<path d="M492 206l4-22h22l4 22ZM500 184l3-20h20l3 20ZM534 206l-8-18 20-9 9 27Z" fill="#FFFFFF" stroke="#483929" stroke-width="2"></path>
-</g>
-<path d="M214 516l26-8 10 20-28 6ZM470 530l24 4-3 20-26-5Z" fill="#FFFFFF" stroke="#483929" stroke-width="2"></path>
-</g>
-<g opacity="${s.neat}" transform="translate(0 14)">
-<rect x="486" y="206" width="90" height="8" fill="${s.dark}"></rect>
-<path d="M492 206v-20h20v20ZM518 206v-20h20v20Z" fill="#FFFFFF" stroke="#483929" stroke-width="2"></path>
-<path d="M550 206v-14h20v14Z" fill="#CC7A62"></path>
-<path d="M560 192c-14-4-14-18-10-24 8 4 10 12 10 24c0-14 4-22 12-24c2 10-2 20-12 24Z" fill="#5F8F5A"></path>
-</g>
-
-<g>
-<path d="M322 420v-58c0-26 20-38 48-38s48 12 48 38v58Z" fill="${s.main}"></path>
-<path d="M344 336h52v84h-52Z" fill="#FFFFFF"></path>
-<rect x="360" y="312" width="20" height="22" fill="${s.skin}"></rect>
-<circle cx="370" cy="288" r="31" fill="${s.skin}"></circle>
-<path opacity="${s.messy}" d="M337 290c-4-34 14-46 24-42l-2-14 14 11 12-13 1 16c16 4 20 22 17 42-6-14-14-20-24-22-14 6-34 4-42 22Z" fill="${s.hair}"></path>
-<g opacity="${s.neat}"><circle cx="370" cy="246" r="13" fill="#483929"></circle><path d="M338 290c-2-28 14-38 32-38s34 10 32 38c-8-12-18-20-32-20s-24 8-32 20Z" fill="#483929"></path><g fill="none" stroke="#483929" stroke-width="2.5"><circle cx="358" cy="291" r="9"></circle><circle cx="382" cy="291" r="9"></circle><path d="M367 291h6"></path></g></g>
-<circle cx="358" cy="291" r="3" fill="#483929"></circle><circle cx="382" cy="291" r="3" fill="#483929"></circle>
-<circle cx="349" cy="301" r="5" fill="${s.cheek}"></circle><circle cx="391" cy="301" r="5" fill="${s.cheek}"></circle>
-<path d="M361 304q9 7 18 0" fill="none" stroke="#483929" stroke-width="2.5" stroke-linecap="round"></path>
-</g>
-
-<g>
-<path d="M416 268l-14 8 14 8Z" fill="#483929"></path>
-<rect x="414" y="232" width="164" height="62" rx="10" fill="#483929"></rect>
-<text data-text="say1" x="496" y="258" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700"></text>
-<text data-text="say2" x="496" y="279" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700"></text>
-</g>
-
-<g>
-<rect x="488" y="322" width="88" height="68" rx="6" fill="#C5CAC8"></rect><rect x="488" y="322" width="88" height="16" rx="6" fill="${s.dark}"></rect>
-<path d="M526 364q-5-6 0-11M538 364q5-6 0-11" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"></path>
-<path d="M516 338h32v10h-32Z" fill="#483929"></path><path d="M520 366h24v18q0 6-6 6h-12q-6 0-6-6Z" fill="#FFFFFF" stroke="#483929" stroke-width="2"></path>
-</g>
-
-<rect x="196" y="390" width="392" height="14" fill="${s.wood}"></rect>
-<rect x="204" y="404" width="384" height="106" fill="${s.main}"></rect>
-
-<g>
-<path d="M212 390l8-24h70l8 24Z" fill="#483929"></path>
-<rect x="222" y="326" width="68" height="40" rx="5" fill="#483929"></rect>
-<rect x="227" y="331" width="58" height="30" rx="3" data-till-screen fill=""></rect>
-<text data-text="till" x="256" y="353" text-anchor="middle" font-size="21" font-weight="800" fill="#483929"></text>
-</g>
-
-<g opacity="${s.neat}">
-<path d="M426 390l6-34h50l-6 34Z" fill="#FFFFFF" stroke="#483929" stroke-width="2"></path>
-<path d="M436 366h36M434 374h36M433 382h36" stroke="#A9BCC6" stroke-width="1.5"></path>
-<text class="mv" data-show="noted" opacity="0" x="454" y="379" text-anchor="middle" font-size="14" font-weight="800" fill="#2F5D53">1 ✓</text>
-</g>
-
-<g>
-<path d="M14 570v-92c0-24 14-34 32-34s30 12 30 34v92Z" fill="${s.pal}"></path>
-<circle cx="44" cy="418" r="25" fill="${s.palSkin}"></circle>
-<path d="M18 420c-4-30 16-34 28-32s24 12 22 26c-14 0-32-4-38-12-2 8-6 14-12 18Z" fill="#483929"></path>
-<circle cx="52" cy="420" r="2.6" fill="#483929"></circle><circle cx="64" cy="420" r="2.6" fill="#483929"></circle>
-</g>
-<g>
-<path d="M88 570V460c0-28 18-40 42-40s42 12 42 40v110Z" fill="${s.coat}"></path>
-<path d="M88 486h84M88 512h84M88 538h84" stroke="#F8EBCB" stroke-width="7"></path>
-<path d="M160 446q26 6 34-22" fill="none" stroke="#C98D64" stroke-width="13" stroke-linecap="round"></path>
-<rect x="184" y="396" width="18" height="30" rx="4" fill="#483929"></rect>
-<circle cx="130" cy="390" r="29" fill="#C98D64"></circle>
-<path d="M100 400c-8-36 14-46 32-44 20 2 28 14 26 30-16 2-36-4-44-12 0 12-4 40-4 52-6-6-9-16-10-26Z" fill="#5A3222"></path>
-<circle cx="136" cy="393" r="3" fill="#483929"></circle><circle cx="151" cy="393" r="3" fill="#483929"></circle>
-<circle cx="153" cy="403" r="4.5" fill="#DE9477"></circle>
-<path data-mouth d="" fill="none" stroke="#483929" stroke-width="2.5" stroke-linecap="round"></path>
-</g>
-<g class="mv" data-show="reacts" opacity="0">
-<path d="M124 340l8 14 8-14Z" fill="#FFFFFF" stroke="#483929" stroke-width="2"></path>
-<rect x="40" y="306" width="166" height="36" rx="10" fill="#FFFFFF" stroke="#483929" stroke-width="2"></rect>
-<path d="M126 340h12" stroke="#FFFFFF" stroke-width="4"></path>
-<text data-text="react" x="123" y="330" text-anchor="middle" font-size="16" font-weight="800" fill="#483929"></text>
-</g>
-
-<g class="tag"  font-size="14" font-weight="700" fill="#483929">
-<rect x="466" y="146" width="108" height="26" rx="4" fill="#FBE6B0" stroke="#483929" stroke-width="1.5"></rect><text x="520" y="164" text-anchor="middle">Queue: SQS</text>
-<path d="M256 390v34M370 404v20" stroke="#483929" stroke-width="2"></path>
-<rect x="212" y="422" width="136" height="26" rx="4" fill="#FBE6B0" stroke="#483929" stroke-width="1.5"></rect><text x="280" y="440" text-anchor="middle">Till: DynamoDB</text>
-<rect x="356" y="422" width="132" height="26" rx="4" fill="#FBE6B0" stroke="#483929" stroke-width="1.5"></rect><text x="422" y="440" text-anchor="middle">Barista: Lambda</text>
-<g opacity="${s.neat}"><path d="M500 384v74M478 384h22" fill="none" stroke="#483929" stroke-width="2"></path><rect x="392" y="458" width="184" height="26" rx="4" fill="#FBE6B0" stroke="#483929" stroke-width="1.5"></rect><text x="484" y="476" text-anchor="middle">Notebook: DynamoDB</text></g>
-<g opacity="${s.messy}"><rect x="392" y="458" width="184" height="26" rx="4" fill="#FFFFFF" stroke="#483929" stroke-width="1.5" stroke-dasharray="5 4"></rect><text x="484" y="476" text-anchor="middle">No notebook here</text></g>
-</g>
-</svg>
-
-<div style="background: #FFFFFF; padding: 16px 22px 18px; font-size: 18px">
-<p class="speech" style="margin: 0 0 12px; font-weight: 700">Barista: “<span data-text="speech"></span>”</p>
-<div style="display: flex; justify-content: space-between; gap: 12px"><span>1 coffee</span><span data-text="line1"></span></div>
-<div data-second-line style="display: flex; justify-content: space-between; gap: 12px"><span data-text="line2name"></span><span data-text="line2"></span></div>
-<div data-total style="display: flex; justify-content: space-between; gap: 12px; margin: 12px -10px 0; padding: 10px;  font-weight: 700; font-size: 26px; line-height: 1.2"><span>You pay</span><span data-text="total"></span></div>
-<p data-text="verdict" style="margin: 12px 0 0; font-size: 17px; font-weight: 700"></p>
-</div>
-</section>`;
-
-const $ = (selector, root = document) => root.querySelector(selector);
+const $ = (selector) => document.querySelector(selector);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
-$("#guesses").innerHTML = CAFES.map(guessCard).join("");
-$("#cafes").innerHTML = CAFES.map(cafeScene).join("");
+// ---------- Drawing ----------
 
-// step: 0 waiting, 1 both slips arrive, 2 first slip, 3 second slip, 4 finished
-const state = { step: 0, guesses: {}, result: null, error: "" };
-const ready = () => CAFES.every((s) => state.guesses[s.id]);
-const charged = (s) => state.result[s.api].charges * PRICE;
+// A person, drawn with their feet at 0,0.
+const person = (id, skin, coat, hair, more = "") => `
+<g id="${id}" class="mover"><g class="body">
+<g class="leg"><path d="M-10 -52V-4h-8" stroke="#483929" stroke-width="13" fill="none" stroke-linejoin="round"/></g>
+<g class="leg b"><path d="M10 -52V-4h8" stroke="#483929" stroke-width="13" fill="none" stroke-linejoin="round"/></g>
+<path d="M-27 -46V-92q0-26 27-26t27 26V-46Z" fill="${coat}"/>
+${more}
+<g class="arm"><path d="M20 -100q22 14 14 34" fill="none" stroke="${skin}" stroke-width="11" stroke-linecap="round"/>
+<g class="carry"><path d="M24 -88h26l-4 26h-18Z" fill="#fff" stroke="#483929" stroke-width="2.5"/><path d="M50 -82q10 6-2 12" fill="none" stroke="#483929" stroke-width="2.5"/></g></g>
+<g class="head"><circle cy="-138" r="24" fill="${skin}"/>${hair}
+<circle cx="-8" cy="-137" r="2.8" fill="#483929"/><circle cx="8" cy="-137" r="2.8" fill="#483929"/>
+<path class="smile" d="M-8 -127q8 7 16 0" fill="none" stroke="#483929" stroke-width="2.5" stroke-linecap="round"/>
+<path class="frown" d="M-8 -122q8 -8 16 0" fill="none" stroke="#483929" stroke-width="2.5" stroke-linecap="round"/></g>
+</g></g>`;
 
-function drawCafe(s) {
-  const root = $(`[data-cafe="${s.id}"]`);
-  const { step, result } = state;
-  const guess = state.guesses[s.id];
-  const total = step < 2 ? 0 : step === 2 ? PRICE : charged(s);
-  const over = step >= 3 && total > PRICE;
-  const done = step === 4;
-  const text = {
-    say1: SAY[s.id][step][0],
-    say2: SAY[s.id][step][1],
-    speech: SAY[s.id][step].join(" "),
-    till: "$" + total,
-    total: "$" + total,
-    react: over ? `$${total} for one?!` : "Just right!",
-    line1: step >= 2 ? "$" + PRICE : "–",
-    line2name: step < 3 ? "Second slip" : over ? "Same coffee again" : "Copy ignored",
-    line2: step < 3 ? "–" : "$" + (total - PRICE),
-    verdict: !guess ? "No guess yet"
-      : `Your guess: $${guess}` + (!done ? "" : guess === total ? ". You were right!" : ". Not this time."),
+const tableDrawing = ([number, [x, y]]) => `
+<g class="table" data-table="${number}" aria-label="Table ${number}" transform="translate(${x} ${y})">
+<path d="M0 0V46M-20 48h40" stroke="#7A4E31" stroke-width="7" stroke-linecap="round"/>
+<ellipse class="top" rx="46" ry="15" fill="#C68B5E" stroke="#7A4E31" stroke-width="3"/>
+<text y="38" x="30" text-anchor="middle" font-size="20" fill="#483929">${number}</text>
+<g class="cups"></g></g>`;
+
+const cup = (x) => `<path d="M${x - 11} -26h22l-3 24h-16Z" fill="#fff" stroke="#483929" stroke-width="2.5"/>`;
+
+function drawScene() {
+  $("#scene").innerHTML = `
+<rect id="wall" width="800" height="300"/><rect y="300" width="800" height="220" fill="#D9AE88"/>
+<path d="M0 355H800M0 410H800M0 465H800" stroke="#C49670" stroke-width="2"/>
+<rect class="dark" x="14" y="118" width="78" height="184" rx="6"/><rect x="24" y="130" width="58" height="80" rx="4" fill="#DDEFF0"/><circle cx="80" cy="232" r="5" fill="#F3CF8A"/>
+<rect x="136" y="120" width="120" height="96" rx="6" fill="#DDEFF0" stroke="#fff" stroke-width="8"/><path d="M196 120v96" stroke="#fff" stroke-width="6"/>
+<rect class="dark" x="200" y="16" width="400" height="64" rx="12"/><text id="sign-text" x="400" y="60" text-anchor="middle" font-size="36" fill="#fff"></text>
+<rect class="dark" x="610" y="130" width="170" height="8"/><path d="M626 130v-22h20v22ZM656 130v-22h20v22ZM700 130v-30h24v30ZM740 130v-22h22v22Z" fill="#fff" stroke="#483929" stroke-width="2"/>
+${person("barista", "#A46A45", "#F3CF8A", '<path d="M-25 -140q0-26 25-26t25 26q-10-12-25-12t-25 12Z" fill="#33261F"/><circle cy="-168" r="9" fill="#33261F"/>', '<path d="M-15 -100h30v54h-30Z" fill="#fff"/>')}
+${person("cashier", "#F0C3A0", "#8583B0", '<path d="M-26 -132q-4-34 26-34t26 34q-8-18-26-18t-26 18Z" fill="#A4572F"/>', '<path d="M-15 -100h30v54h-30Z" fill="#fff"/>')}
+<g id="counter"><rect class="main" x="450" y="252" width="350" height="108"/><rect x="438" y="240" width="362" height="16" rx="4" fill="#A9714A"/>
+<path d="M462 240l6-18h58l6 18Z" fill="#483929"/><rect x="464" y="184" width="66" height="40" rx="6" fill="#483929"/><rect x="469" y="189" width="56" height="30" rx="3" fill="#DDEFF0"/><text id="till" x="497" y="211" text-anchor="middle" font-size="21" fill="#483929">$0</text>
+<g id="machine"><rect x="712" y="170" width="76" height="70" rx="8" fill="#C5CAC8"/><rect class="dark" x="712" y="170" width="76" height="18" rx="6"/><path d="M738 196h24v10h-24Z" fill="#483929"/><path d="M740 214h20l-3 24h-14Z" fill="#fff" stroke="#483929" stroke-width="2"/>
+<circle class="steam" cx="742" cy="166" r="9" fill="#fff"/><circle class="steam b" cx="760" cy="166" r="7" fill="#fff"/></g></g>
+${person("customer", "#C98D64", "#E0B257", '<path d="M-25 -128q-8-38 25-38t25 34q-12-2-22-12-10 10-20 10Z" fill="#5A3222"/>')}
+${Object.entries(TABLES).map(tableDrawing).join("")}
+<g id="spill" class="fade off"><ellipse rx="42" ry="10" fill="#5A3222" stroke="#fff" stroke-width="1.5"/><path d="M-20 -6l14-14 8 12ZM8 -4l16-10 4 12Z" fill="#fff" stroke="#483929" stroke-width="2"/></g>
+<g id="falling" class="mover off"><path d="M-13 -26h26l-4 26h-18Z" fill="#fff" stroke="#483929" stroke-width="2.5"/></g>
+<g id="money" class="mover off"><circle r="27" fill="#F3CF8A" stroke="#8A6420" stroke-width="3"/><text id="money-text" y="8" text-anchor="middle" font-size="22" fill="#483929"></text></g>`;
+}
+
+const at = {};  // where everything is now
+
+function place(id, [x, y], ms = 0) {
+  const element = $("#" + id);
+  element.style.setProperty("--ms", ms + "ms");
+  element.style.transform = `translate(${x}px,${y}px)`;
+  at[id] = [x, y];
+  return wait(calm.matches ? 0 : ms);
+}
+
+async function walk(id, ...stops) {
+  $("#" + id).classList.add("walking");
+  for (const stop of stops) {
+    const distance = Math.hypot(stop[0] - at[id][0], stop[1] - at[id][1]);
+    await place(id, stop, distance * 4.5);
+  }
+  $("#" + id).classList.remove("walking");
+}
+
+async function moveMoney(from, to, amount) {
+  const money = $("#money");
+  $("#money-text").textContent = "$" + amount;
+  await place("money", from);
+  money.getBoundingClientRect();  // start from here, not from the last place
+  money.classList.remove("off");
+  await wait(250);
+  await place("money", to, 900);
+  money.classList.add("off");
+}
+
+const overHead = (id) => [at[id][0], at[id][1] - 190];
+const setTill = (amount) => { $("#till").textContent = "$" + amount; };
+
+function enterCafe(cafe) {
+  const look = CAFES[cafe];
+  drawScene();
+  $("#sign-text").textContent = look.name;
+  $("#wall").setAttribute("fill", look.wall);
+  document.querySelectorAll("#scene .dark").forEach((el) => el.setAttribute("fill", look.dark));
+  document.querySelectorAll("#scene .main").forEach((el) => el.setAttribute("fill", look.main));
+  place("barista", BARISTA_HOME);
+  place("cashier", CASHIER);
+  place("customer", DOOR);
+  $("#scene").getBoundingClientRect();
+}
+
+// Subtitles, like in a film. The person who speaks moves.
+async function say(who, text, ms = 2300) {
+  document.querySelectorAll(".talking").forEach((el) => el.classList.remove("talking"));
+  const speaker = { Cashier: "cashier", Barista: "barista", You: "customer" }[who];
+  if (speaker) $("#" + speaker).classList.add("talking");
+  const line = document.createElement("span");
+  if (who) {
+    const name = document.createElement("b");
+    name.textContent = who + ": ";
+    line.append(name);
+  }
+  line.append(text);
+  $("#subtitle").replaceChildren(line);
+  await wait(ms);
+  if (speaker) $("#" + speaker).classList.remove("talking");
+}
+
+// ---------- Questions under the scene ----------
+
+let asked = false;
+
+function button(text, value, className = "") {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.textContent = text;
+  element.value = value;
+  element.className = className;
+  return element;
+}
+
+function setPanel(title, ...content) {
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  heading.tabIndex = -1;
+  $("#panel").replaceChildren(...(title ? [heading] : []), ...content);
+  if (asked && title) heading.focus({ preventScroll: true });
+  asked = true;
+}
+
+function row(...buttons) {
+  const element = document.createElement("div");
+  element.className = "choices";
+  element.append(...buttons);
+  return element;
+}
+
+// Shows some buttons, and waits for one to be clicked.
+function ask(title, choices, ...before) {
+  return new Promise((resolve) => {
+    const buttons = Object.entries(choices).map(([value, text]) => button(text, value));
+    buttons.forEach((b) => b.addEventListener("click", () => { setPanel(""); resolve(b.value); }));
+    setPanel(title, ...before, row(...buttons));
+  });
+}
+
+function paragraph(text) {
+  const element = document.createElement("p");
+  element.textContent = text;
+  return element;
+}
+
+// Pick one item and any extras. The price here is only for showing: the server sets the real one.
+function askOrder(menu) {
+  return new Promise((resolve) => {
+    let item = "coffee";
+    const extras = new Set();
+    const itemButtons = Object.entries(menu.items).map(([name, { price }]) => button(`${capital(name)} $${price}`, name, "light"));
+    const extraButtons = Object.entries(menu.options.drink).flatMap(([option, choices]) =>
+      Object.entries(choices).filter(([, cost]) => cost).map(([choice, cost]) => {
+        const b = button(`${capital(choice)} +$${cost}`, choice, "light");
+        b.dataset.option = option;
+        return b;
+      }));
+    const done = button("That's all, thanks", "done");
+    const extraRow = row(...extraButtons);
+
+    const draw = () => {
+      itemButtons.forEach((b) => b.setAttribute("aria-pressed", b.value === item));
+      extraButtons.forEach((b) => b.setAttribute("aria-pressed", extras.has(b)));
+      extraRow.hidden = menu.items[item].kind !== "drink";
+      extraRow.style.display = extraRow.hidden ? "none" : "";
+    };
+    itemButtons.forEach((b) => b.addEventListener("click", () => { item = b.value; draw(); }));
+    extraButtons.forEach((b) => b.addEventListener("click", () => { extras.has(b) ? extras.delete(b) : extras.add(b); draw(); }));
+    done.addEventListener("click", () => {
+      const { kind, price } = menu.items[item];
+      const options = {};
+      let total = price;
+      for (const [option, choices] of Object.entries(menu.options[kind])) {
+        const extra = [...extras].find((b) => b.dataset.option === option);
+        options[option] = extra ? extra.value : Object.keys(choices).find((choice) => !choices[choice]);
+        total += choices[options[option]];
+      }
+      setPanel("");
+      resolve({ item, options, price: total });
+    });
+    draw();
+    setPanel("What would you like?", row(...itemButtons), extraRow, row(done));
+  });
+}
+
+// Tap a table in the room, or use the buttons.
+function askTable() {
+  return new Promise((resolve) => {
+    const scene = $("#scene");
+    const finish = (number) => {
+      scene.classList.remove("picking");
+      scene.removeEventListener("click", tapped);
+      setPanel("");
+      resolve(Number(number));
+    };
+    const tapped = (event) => {
+      const found = event.target.closest("[data-table]");
+      if (found) finish(found.dataset.table);
+    };
+    scene.classList.add("picking");
+    scene.addEventListener("click", tapped);
+    const buttons = Object.keys(TABLES).map((number) => button("Table " + number, number, "light"));
+    buttons.forEach((b) => b.addEventListener("click", () => finish(b.value)));
+    setPanel("Tap a table in the room", row(...buttons));
+  });
+}
+
+// ---------- Talking to AWS ----------
+
+async function call(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
   };
-  for (const el of root.querySelectorAll("[data-text]")) el.textContent = text[el.dataset.text];
-
-  const show = { slip1: step === 1, slip2: step === 1 || step === 2, noted: step >= 2, reacts: done };
-  for (const el of root.querySelectorAll("[data-show]")) el.setAttribute("opacity", show[el.dataset.show] ? 1 : 0);
-
-  $("[data-mouth]", root).setAttribute("d", done && over ? "M137 409q7 -8 14 0" : "M137 405q7 7 14 0");
-  $("[data-till-screen]", root).setAttribute("fill", step === 3 && over ? "#F6B9A6" : "#DDEFF0");
-  $("[data-second-line]", root).style.color = step < 3 ? "#483929" : over ? "#A63F2C" : "#2F5D53";
-  const bar = $("[data-total]", root).style;
-  bar.background = step < 3 ? "#F6EEE4" : over ? "#A63F2C" : "#E0ECE2";
-  bar.color = step < 3 ? "#483929" : over ? "#FFFFFF" : "#2F5D53";
-}
-
-function caption() {
-  if (state.error) return state.error;
-  if (state.step === 0) return ready() ? "Ready? See if you are right." : "Pick one amount for each cafe.";
-  if (state.step === 1) return "Both slips arrive at each cafe. They are for the same order.";
-  if (state.step === 2) return "Each barista takes the first slip and charges $5.";
-  if (state.step === 3) return "Now the second slip. Watch what each barista does.";
-  const [forgetful, careful] = CAFES.map(charged);
-  const allRight = CAFES.every((s) => state.guesses[s.id] === charged(s));
-  return `${allRight ? "Both right! " : ""}Forgetful charged you $${forgetful} for one coffee. Careful charged $${careful}.`;
-}
-
-function draw() {
-  const busy = state.step > 0 && state.step < 4;
-  CAFES.forEach(drawCafe);
-  for (const button of document.querySelectorAll(".guess")) {
-    const id = button.closest("[data-card]").dataset.card;
-    button.setAttribute("aria-pressed", state.guesses[id] === Number(button.dataset.guess));
-    button.disabled = busy;
-  }
-  $("#caption").textContent = caption();
-  $("#send").disabled = busy || !ready();
-  $("#send").textContent = state.step === 4 ? "Try again" : busy ? "Serving..." : "Send my order";
-  $("#reason").hidden = state.step !== 4;
-  $("#teaser").hidden = state.step === 4;
-}
-
-function goTo(step) {
-  state.step = step;
-  draw();
-}
-
-async function call(path, options) {
-  const response = await fetch(API + path, options);
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || "The cafes did not answer. Try again in a minute.");
-  return body;
-}
-
-// Sends one order twice to both cafes, then waits until every copy is handled.
-async function runOnAws() {
-  const { run_id } = await call("/runs", { method: "POST" });
-  // Usually a few seconds, but an SQS retry can take about a minute.
-  for (let tries = 0; tries < 34; tries++) {
-    if (tries === 10) $("#caption").textContent = "The baristas are still working. This can take up to a minute.";
-    await wait(tries < 20 ? 1000 : 5000);
-    const result = await call("/runs/" + encodeURIComponent(run_id));
-    if (result.done) return result;
-  }
-  throw new Error("The cafes are slow today. Try again in a minute.");
-}
-
-async function sendOrder() {
-  state.error = "";
-  goTo(1);
-  $("#counter").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
+  let response;
   try {
-    // The animation waits for the real answer, so the numbers always come from AWS.
-    [state.result] = await Promise.all([runOnAws(), wait(calm.matches ? 0 : STEP_MS)]);
-    if (!calm.matches) {
-      goTo(2);
-      await wait(STEP_MS);
-      goTo(3);
-      await wait(STEP_MS);
+    response = await fetch(API + path, options);
+  } catch {
+    throw new Error("Could not reach the cafe. Check your connection and try again.");
+  }
+  const reply = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(reply.error || "The cafe did not answer. Try again in a minute.");
+  return reply;
+}
+
+// Ask for news until every order with this key has left the given steps.
+async function waitUntilPast(steps, visitId, key) {
+  for (let tries = 0; tries < 50; tries++) {
+    const visit = await call("/visits/" + visitId);
+    const orders = visit.orders.filter((order) => order.key === key);
+    if (orders.length && !orders.some((order) => steps.includes(order.status))) return orders;
+    if (tries === 12) say("", "AWS is trying again. This can take a minute...", 0);
+    await wait(1500);
+  }
+  throw new Error("The cafe is slow today. Try again in a minute.");
+}
+
+const sum = (orders, field) => orders.reduce((total, order) => total + order[field], 0);
+
+// ---------- The story ----------
+
+// Plays one order in one cafe. Returns what AWS really charged and refunded.
+async function serve(cafe, plan, firstTime) {
+  const { trouble, order, table, visitId } = plan;
+  const careful = cafe === "careful";
+  const key = crypto.randomUUID();
+  const pay = () => call(`/visits/${visitId}/orders`, {
+    table, item: order.item, options: order.options, cafe, key,
+    surprise: trouble === "drop" ? "kitchen accident" : "none",
+  });
+
+  if (!firstTime) {
+    enterCafe(cafe);
+    say("", `Same order, same table, but now in ${CAFES[cafe].name}.`, 0);
+    await walk("customer", TILL);
+  }
+  say("Cashier", `One ${order.item}, table ${table}. That is $${order.price}, please.`, 0);
+  if (firstTime) await ask("Time to pay (pretend money)", { pay: `Pay $${order.price}` });
+  else await wait(2000);
+
+  $("#till").textContent = "...";
+  await pay();
+  if (trouble === "twice") {
+    await say("You", "The payment page froze. Did it work?", firstTime ? 1500 : 2000);
+    if (firstTime) await ask("Nothing is happening...", { again: "Tap Pay again" });
+    else await say("You", "I'll tap Pay again.", 1500);
+    await pay();
+  }
+
+  // Every coin that flies here is a charge that AWS really saved.
+  const paid = await waitUntilPast(["placed", "reserved"], visitId, key);
+  const charges = Math.round(sum(paid, "charged") / order.price);
+  for (let i = 1; i <= charges; i++) {
+    if (i > 1) say("Cashier", `Another order! $${order.price} more, please.`, 0);
+    await moveMoney(overHead("customer"), [497, 200], order.price);
+    setTill(order.price * i);
+    if (i > 1) await wait(1500);
+  }
+  if (trouble === "twice" && careful && charges === 1) {
+    await say("Cashier", "You tapped twice, but it's the same order. Already paid!", 2800);
+  }
+  say("Cashier", "Thank you! Take a seat.", 0);
+
+  const [x, y] = TABLES[table];
+  $("#scene").insertBefore($("#customer"), $(`[data-table="${table}"]`));
+  const drinkIsReady = waitUntilPast(["placed", "reserved", "paid"], visitId, key);
+  drinkIsReady.catch(() => {});  // handled below, when we wait for it
+  await walk("customer", [x, y + 52]);
+  $("#customer").classList.add("sitting");
+
+  say("Barista", `One ${order.item}, coming up!`, 0);
+  $("#barista").classList.add("brewing");
+  $("#machine").classList.add("brewing-now");
+  const [orders] = await Promise.all([drinkIsReady, wait(2500)]);
+  $("#barista").classList.remove("brewing");
+  $("#machine").classList.remove("brewing-now");
+
+  const made = orders.filter((o) => o.status === "made");
+  const broken = orders.filter((o) => ["dropped", "refunded"].includes(o.status));
+  const result = { charged: sum(orders, "charged"), refunded: sum(orders, "refunded"), got: made.length };
+
+  if (made.length || broken.length) {
+    $("#barista").classList.add("carrying");
+    say("Barista", "Here it comes!", 0);
+    await walk("barista", [400, 300]);
+    $("#scene").insertBefore($("#barista"), $(`[data-table="${table}"]`));
+    await walk("barista", [400, y + 40], [x + 78, y + 40]);
+  }
+  if (broken.length) await dropIt([x + 78, y + 40], result, order);
+  if (made.length) {
+    $("#barista").classList.remove("carrying");
+    $(`[data-table="${table}"] .cups`).innerHTML = made.map((_, i) => cup(i * 26 - (made.length - 1) * 13)).join("");
+    await Promise.all(made.map((o) => call(`/visits/${visitId}/orders/${o.order_id}/pickup`, {}).catch(() => {})));
+    if (made.length > 1) {
+      await say("Barista", `${made.length} orders, so here are ${made.length}. Enjoy!`);
+      $("#customer").classList.add("sad");
+      await say("You", `But I only wanted one! I paid $${result.charged}.`, 2800);
+    } else {
+      await say("You", `Lovely! I paid $${result.charged}, once.`, 2500);
     }
-    goTo(4);
-  } catch (error) {
-    state.error = error instanceof TypeError ? "Could not reach the cafes. Check your connection and try again." : error.message;
-    goTo(0);
+  }
+  if (!made.length && !broken.length) await say("Cashier", "Sorry, we are sold out. You were not charged.", 2800);
+  return result;
+}
+
+async function dropIt([x, y], result, order) {
+  $("#barista").classList.remove("carrying");
+  $("#falling").classList.remove("off");
+  await place("falling", [x + 36, y - 62]);
+  $("#falling").getBoundingClientRect();
+  say("Barista", "Oh no!", 0);
+  await place("falling", [x + 36, y + 14], 350);
+  $("#falling").classList.add("off");
+  $("#spill").setAttribute("transform", `translate(${x + 36} ${y + 14}) scale(1.35)`);
+  $("#spill").classList.remove("off");
+  $("#customer").classList.add("sad");
+  $("#barista").classList.add("sad");
+  await wait(1600);
+  if (result.refunded) {
+    say("Cashier", `So sorry! Here is your $${result.refunded} back.`, 0);
+    await moveMoney([497, 200], overHead("customer"), result.refunded);
+    setTill(result.charged - result.refunded);
+    $("#customer").classList.remove("sad");
+    await say("You", "Thank you! That was fair.", 2300);
+  } else {
+    await say("Barista", "Oops. Anyway... next customer, please!");
+    await say("You", `I paid $${result.charged} and got nothing!`, 2800);
   }
 }
 
-$("#guesses").addEventListener("click", (event) => {
-  const button = event.target.closest(".guess");
-  if (!button) return;
-  state.guesses[button.closest("[data-card]").dataset.card] = Number(button.dataset.guess);
-  state.error = "";
-  goTo(0);
-});
+function bill(cafe, result, order) {
+  const paid = result.charged - result.refunded;
+  const fair = paid === (result.got ? order.price : 0);
+  const element = document.createElement("div");
+  element.className = "bill " + (fair ? "good" : "bad");
+  const amount = document.createElement("strong");
+  amount.textContent = "$" + paid;
+  const got = result.got ? `for ${result.got === 1 ? "one" : result.got} ${order.item}${result.got > 1 ? " orders" : ""}` : "for nothing";
+  element.append(CAFES[cafe].name, amount, paid || result.got ? got : `$${result.charged} charged, $${result.refunded} refunded`);
+  return element;
+}
 
-$("#send").addEventListener("click", () => {
-  if (state.step !== 4) return sendOrder();
-  state.guesses = {};
-  goTo(0);
-  $("#guesses").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
-  $(".guess").focus({ preventScroll: true });
-});
+function bills(results, order) {
+  const element = document.createElement("div");
+  element.className = "bills";
+  const cards = Object.entries(results).map(([cafe, result]) => bill(cafe, result, order));
+  if (cards.length === 1) element.style.gridTemplateColumns = "minmax(0, 300px)", element.style.justifyContent = "center";
+  element.append(...cards);
+  return element;
+}
 
-$("#labels").addEventListener("click", (event) => {
-  const hidden = document.body.classList.toggle("hide-labels");
-  event.currentTarget.textContent = hidden ? "Show AWS labels" : "Hide AWS labels";
-});
+async function story(menu) {
+  enterCafe("careful");
+  $("#sign-text").textContent = "Two cafes, one order";
+  say("", "Order something, break something, and see where your money goes.", 0);
+  const trouble = await ask("What should go wrong?", Object.fromEntries(
+    Object.entries(TROUBLES).map(([id, { choice }]) => [id, choice])));
+  const first = await ask("Which cafe do you want to visit first?", {
+    forgetful: CAFES.forgetful.name, careful: CAFES.careful.name });
+  const second = first === "careful" ? "forgetful" : "careful";
 
-draw();
+  enterCafe(first);
+  say("", `Welcome to ${CAFES[first].name}.`, 0);
+  await walk("customer", TILL);
+  say("Cashier", "Hello! What can I get you?", 0);
+  const order = await askOrder(menu);
+  say("Cashier", "Good choice! Where would you like to sit?", 0);
+  const table = await askTable();
+
+  // One visit per story, shared by both cafes.
+  const visit = await call("/visits", {});
+  const cupName = menu.cup_names[Math.floor(Math.random() * menu.cup_names.length)];
+  await call(`/visits/${visit.visit_id}/table`, { table, cup_name: cupName });
+  const plan = { trouble, order, table, visitId: visit.visit_id };
+
+  const results = {};
+  results[first] = await serve(first, plan, true);
+  say("", "Would the other cafe do the same?", 0);
+  await ask("Your bill", { go: `Now see ${CAFES[second].name}` }, bills(results, order));
+  results[second] = await serve(second, plan, false);
+  say("", "Same order, same problem, two cafes.", 0);
+  await ask("What made the difference?", { again: "Play again" }, bills(results, order), paragraph(TROUBLES[trouble].why));
+}
+
+async function start() {
+  enterCafe("careful");
+  let menu;
+  while (true) {
+    try {
+      menu = menu || await call("/menu");
+      await story(menu);
+    } catch (error) {
+      say("", error.message, 0);
+      await ask("Something went wrong, and not on purpose", { again: "Start again" });
+    }
+  }
+}
+
+start();
 </script>
 </body>
 </html>

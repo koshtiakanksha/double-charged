@@ -4,14 +4,14 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** Stage 4, ready for me to deploy and complete one visit on real AWS.
+**Now:** the animated page is built, with the double tap and the dropped order in both cafes. Waiting for me to deploy it and try it.
 
 ## Decisions I made
 
 1. **Private cafe, shared scoreboard.** Each visit gets its own 6 tables and stock, so visitors can't spoil it for each other.
 2. **500 visits a day,** with at most 10 orders or attacks each. After that, the cafe is closed until tomorrow.
 3. **SQS, Lambda and DynamoDB** run the order flow. Step Functions comes later.
-4. **Normal orders go to the Careful Cafe.** Attacks hit both cafes, shown side by side.
+4. **The visitor picks a cafe, then sees the same order in the other one.** Both bills are shown together at the end.
 5. **The same pause in both cafes.** Both look, wait the same time, then try to take the item. The only difference is the protection, so the comparison is fair. The page and README say the pause is there.
 6. **Menu:** coffee $5, latte $6, tea $4, hot chocolate $5, croissant $4, muffin $4. Size: small, or large +$1. Milk: whole, or oat +$1. Extra: none, or extra shot +$1. Food has no customizations.
 7. **The budget alert stays at $5 a month.**
@@ -19,6 +19,7 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
    - **Sold out:** the customer is told, and is never charged.
    - **Payment fails:** the stock is released, so someone else can buy it.
    - **Something fails after payment:** the customer gets a refund.
+9. **One animated page at the main address.** The visitor picks what goes wrong and watches it happen. The first double tap page moves to `/double-tap.html`. This replaces the simple page from Stage 4.
 
 ## Rules
 
@@ -27,7 +28,7 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
 - Keep the daily limit and my current AWS services. Explain any new service before adding it.
 - Every attack has an automated test for both cafes.
 - The main scoreboard counts only the Careful Cafe. The Forgetful Cafe is shown separately.
-- The current page, API and README keep working until launch day.
+- The first double tap page and its API keep working.
 
 ## Done
 
@@ -45,7 +46,7 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
 - **`lambda/worker.py`:** keep the coffee code. The "save a marker and the charge together" idea makes every new step safe to repeat, including reserving, releasing and refunding. Add a message type, so one worker can handle orders, croissants and tables. Messages without a type still mean the old coffee run.
 - **`lambda/api.py`:** keep the daily limit code, but count new visits separately from the old demo's runs, and add the limit of 10 per visit. Today, every request that isn't `POST /runs` is treated as "read a run", so it needs a proper list of routes first.
 - **`stack.py`:** add routes, and let the workers read and update rows, because today they can only add them. Let the browser send JSON, which the current CORS rule doesn't allow.
-- **`web/index.html`:** stays live. The new page is built at `/cafe/index.html` and becomes the main page at launch.
+- **`web/index.html`:** The animated page is now the main page, and the first one is `web/double-tap.html`.
 - **Limits to watch:** when I checked, my account could run only 10 Lambda functions at once, and the API allows about 10 requests a second for everyone together. So "tap Pay many times" is capped at 8 taps.
 
 ## Stage 1: Menu and prices

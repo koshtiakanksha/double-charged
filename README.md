@@ -71,7 +71,7 @@ You need an AWS account and the AWS CLI, signed in with a default region set. Th
        npx aws-cdk@2 bootstrap
        npx aws-cdk@2 deploy
 
-2. In `web/index.html` and `web/cafe/index.html`, replace the `API` address with the `ApiUrl` that the deploy printed.
+2. In `web/index.html` and `web/double-tap.html`, replace the `API` address with the `ApiUrl` that the deploy printed.
 3. Deploy again, then open the `SiteUrl`.
 
 To remove everything the demo created, run `npx aws-cdk@2 destroy`.

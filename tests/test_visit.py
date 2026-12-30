@@ -80,6 +80,7 @@ def test_order_is_saved_with_the_server_price(call, seated):
     assert order == {
         **LARGE_LATTE, "order_id": order["order_id"],
         "cup_name": "Mocha", "price": 7, "status": "placed",
+        "cafe": "careful", "key": order["order_id"], "charged": 0, "refunded": 0,
     }
     visit = call("GET /visits/{id}", seated)[1]
     assert visit["orders"] == [order]
@@ -97,6 +98,10 @@ def test_fake_price_is_ignored_by_the_api(call, seated):
     {"table": 4},       # nobody sits there
     {"table": None},
     {"surprise": "free coffee"},
+    {"cafe": "tea house"},
+    {"key": "short"},
+    {"key": 5},
+    {"key": "#" * 36},
 ])
 def test_wrong_orders_are_refused_and_cost_no_try(call, seated, change):
     assert call(ORDER, seated, {**LARGE_LATTE, **change})[0] == 400

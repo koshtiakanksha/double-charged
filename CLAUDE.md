@@ -26,5 +26,6 @@ The tests use a fake AWS (moto), so they are safe to run and cost nothing.
 - `stack.py`: the AWS resources (API Gateway, Lambda, SQS, DynamoDB)
 - `lambda/api.py`: starts a run and reports its results
 - `lambda/worker.py`: the `naive` and `safe` order handlers
-- `web/index.html`: the web page
+- `web/index.html`: the animated cafe page
+- `web/double-tap.html`: the first experiment
 - `tests/`: the tests

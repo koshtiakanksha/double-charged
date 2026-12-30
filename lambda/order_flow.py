@@ -1,5 +1,7 @@
 """Moves a cafe order along, one small step per SQS message.
 
+The Careful Cafe:
+
 placed -> reserved -> paid -> made -> picked_up
    |          |         |
    |          |         +-> refunded        (money goes back)
@@ -9,6 +11,8 @@ placed -> reserved -> paid -> made -> picked_up
 SQS can deliver a message twice, and a worker can crash halfway. So each step saves
 the order's new status together with its effect (stock, charge or refund), and only
 if the order still has the old status. Running a step again then changes nothing.
+
+The Forgetful Cafe does none of this, on purpose. See run_forgetful_step.
 """
 import json
 import os
@@ -22,6 +26,7 @@ db = boto3.client("dynamodb")
 sqs = boto3.client("sqs")
 TABLE = os.environ["TABLE"]
 MAKE_SECONDS = 5  # how long the barista needs
+QUEUES = {"careful": "SAFE_QUEUE", "forgetful": "NAIVE_QUEUE"}
 
 
 def visit_row(visit_id, sort_key, **values):
@@ -34,9 +39,9 @@ def visit_row(visit_id, sort_key, **values):
     }
 
 
-def send_step(visit_id, order_id, step, delay=0):
+def send_step(visit_id, order_id, step, delay=0, cafe="careful"):
     sqs.send_message(
-        QueueUrl=os.environ["SAFE_QUEUE"],
+        QueueUrl=os.environ[QUEUES[cafe]],
         MessageBody=json.dumps({
             "type": "order", "visit_id": visit_id, "order_id": order_id, "step": step,
         }),
@@ -145,6 +150,29 @@ def run_step(message):
         send_step(visit_id, order_id, "pay")
     if step == "pay" and status == "paid":
         send_step(visit_id, order_id, "make", delay=MAKE_SECONDS)
+
+
+def run_forgetful_step(message):
+    """The bugs, on purpose: never checks what already happened, and never refunds."""
+    visit_id, order_id, step = message["visit_id"], message["order_id"], message["step"]
+    order = read_order(visit_id, order_id)
+    if step == "pay":
+        db.put_item(**money_row(order, "CHARGE")["Put"])
+        set_status(order, "paid")
+        send_step(visit_id, order_id, "make", delay=MAKE_SECONDS, cafe="forgetful")
+    if step == "make":
+        accident = order["surprise"]["S"] == "kitchen accident"
+        set_status(order, "dropped" if accident else "made")
+
+
+def set_status(order, status):
+    db.update_item(
+        TableName=TABLE,
+        Key={"pk": order["pk"], "sk": order["sk"]},
+        UpdateExpression="SET #status = :new",
+        ExpressionAttributeNames={"#status": "status"},
+        ExpressionAttributeValues={":new": {"S": status}},
+    )
 
 
 def pick_up(visit_id, order_id):

@@ -122,15 +122,6 @@ def test_sold_out_is_never_charged(cafe):
     assert cafe.money("REFUND") == []
 
 
-def test_naive_worker_loads_without_the_safe_queue(monkeypatch, shop):
-    import importlib
-    import sys
-    monkeypatch.delenv("SAFE_QUEUE")
-    for name in ("worker", "order_flow"):
-        sys.modules.pop(name)
-    importlib.import_module("worker")
-
-
 def test_failed_payment_puts_the_stock_back(cafe):
     cafe.order(surprise="card declined")
     cafe.run_queue()

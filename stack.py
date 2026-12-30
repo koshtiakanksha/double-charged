@@ -50,16 +50,14 @@ class DoubleChargedStack(Stack):
                 visibility_timeout=Duration.seconds(60),
                 dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=dlq),
             )
-            # The safe worker also runs the cafe's order flow, so it sends the next step.
-            env = {"SAFE_QUEUE": queues["safe"].queue_url} if lane == "safe" else {}
+            # Each worker also runs its cafe's order flow, so it sends the next step.
+            env = {f"{lane.upper()}_QUEUE": queues[lane].queue_url}
             worker = function(f"{lane}-worker", f"worker.{lane}", env)
             worker.add_event_source(
                 sources.SqsEventSource(queues[lane], batch_size=1, max_concurrency=2)
             )
-            table.grant(worker, "dynamodb:PutItem")
-            if lane == "safe":
-                table.grant(worker, "dynamodb:GetItem", "dynamodb:UpdateItem")
-                queues[lane].grant_send_messages(worker)
+            table.grant(worker, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem")
+            queues[lane].grant_send_messages(worker)
 
         api_fn = function("api", "api.handler", {
             "NAIVE_QUEUE": queues["naive"].queue_url,
