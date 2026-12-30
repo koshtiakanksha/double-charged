@@ -40,13 +40,14 @@ body{margin:0;background:var(--cream);color:var(--brown);font:17px/1.5 Figtree,s
 #cloud li{padding:5px 10px}
 }
 @media (min-width:1000px){
-.wrap{width:min(100% - 40px,1240px);display:grid;grid-template-columns:minmax(0,min(860px,84vh)) minmax(300px,360px);grid-template-rows:auto auto 1fr;column-gap:24px;justify-content:center;align-items:start}
-h1{grid-column:1/-1}
+.wrap{width:min(100% - 40px,1240px);display:grid;grid-template-columns:minmax(0,min(860px,80vh)) minmax(300px,360px);grid-template-rows:auto auto 1fr;column-gap:24px;justify-content:center;align-items:start}
+header{grid-column:1/-1}
 #stage,#panel{grid-column:1}
 #cloud{grid-column:2;grid-row:2/4}
 }
 h1,h2{font-family:Lora,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
-h1{font-size:clamp(30px,4.5vw,44px);padding:18px 0 10px;text-align:center}
+h1{font-size:clamp(30px,4.5vw,44px);padding:14px 0 4px;text-align:center}
+#tagline{margin:0 auto 12px;max-width:60ch;text-align:center;font-size:18px;line-height:1.35}
 #scene{display:block;width:100%;height:auto;border-radius:16px 16px 0 0;background:#fff}
 #subtitle{margin:0;min-height:78px;padding:12px 20px;border-radius:0 0 16px 16px;background:var(--brown);color:#fff;font-size:20px;line-height:1.35;display:flex;align-items:center;justify-content:center;text-align:center}
 #subtitle b{color:var(--yellow)}
@@ -98,7 +99,10 @@ footer a{color:var(--yellow)}
 </head>
 <body>
 <div class="wrap">
+<header>
 <h1>Try to break my cafe</h1>
+<p id="tagline">A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it.</p>
+</header>
 <div id="stage">
 <svg id="scene" viewBox="0 0 800 520" role="group" aria-label="A small cafe with a till, a coffee machine and six tables"></svg>
 <p id="subtitle" role="status"><span>Opening the cafe...</span></p>
@@ -723,12 +727,10 @@ async function story(menu) {
   say("", "Order something, break something, and see where your money goes.", 0);
   const trouble = await ask("What should go wrong?", Object.fromEntries(
     Object.entries(TROUBLES).map(([id, { choice }]) => [id, choice])));
-  const first = await ask("Which cafe do you want to visit first?", {
-    forgetful: CAFES.forgetful.name, careful: CAFES.careful.name });
-  const second = first === "careful" ? "forgetful" : "careful";
 
-  enterCafe(first);
-  say("", `Welcome to ${CAFES[first].name}.`, 0);
+  // Everyone starts at the Forgetful Cafe, and then sees what the Careful Cafe does.
+  enterCafe("forgetful");
+  say("", `Welcome to ${CAFES.forgetful.name}.`, 0);
   await walk("customer", TILL);
   say("Cashier", "Hello! What can I get you?", 0);
   let order;
@@ -755,10 +757,10 @@ async function story(menu) {
   }
 
   const results = {};
-  results[first] = await play(first, plan, true);
-  say("", "Would the other cafe do the same?", 0);
-  await ask("Your bill", { go: `Now see ${CAFES[second].name}` }, bills(results, order));
-  results[second] = await play(second, plan, false);
+  results.forgetful = await play("forgetful", plan, true);
+  say("", "Would the Careful Cafe do the same?", 0);
+  await ask("Your bill", { go: `Now see ${CAFES.careful.name}` }, bills(results, order));
+  results.careful = await play("careful", plan, false);
   say("", "Same order, same problem, two cafes.", 0);
   await ask("What made the difference?", { again: "Play again" }, bills(results, order),
     paragraph(results.forgetful.lucky

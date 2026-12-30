@@ -1,60 +1,65 @@
-# Double Charged
+# Try to break my cafe
 
-You tap Pay twice by accident. Does the cafe charge you once or twice?
+A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it.
 
-This is a live demo of a common and costly bug, running on AWS. Each try sends the same $5 coffee order twice to two cafes, and shows what each one charges. No real money is used.
+<!-- GIF: record one story on the live site, save it as docs/demo.gif, then replace the next line with
+![A customer taps Pay twice. The Forgetful Cafe charges twice, the Careful Cafe charges once.](docs/demo.gif) -->
+*(A short GIF of the demo goes here.)*
 
-**[Try the live demo](https://d93wbr7f4yw25.cloudfront.net)**
-
-[![Two cafes get the same $5 order twice. The Forgetful Cafe charges $10. The Careful Cafe ignores the copy and charges $5.](docs/screenshot.png)](https://d93wbr7f4yw25.cloudfront.net)
-
-| | What it does with the second copy | You pay |
-|---|---|---|
-| **The Forgetful Cafe** (`naive` in the code) | Charges again | $10 |
-| **The Careful Cafe** (`safe` in the code) | Sees that it is a copy and ignores it | $5 |
-
-## The bug
-
-The same order can arrive more than once. A customer taps twice, a slow connection tries again, or the message queue delivers a message a second time. Amazon SQS standard queues promise to deliver each message *at least* once, not *exactly* once.
-
-The Forgetful Cafe saves a new charge for every message it receives, so two copies become two charges.
-
-## The fix
-
-The Careful Cafe saves two things together in one DynamoDB transaction:
-
-1. **A marker** that says "this order is handled" (the notebook in the demo). It can only be saved if it does not exist yet.
-2. **The charge.**
-
-When the second copy arrives, the marker already exists. The whole transaction fails, so no second charge is saved.
-
-- **If two copies arrive at the same moment,** only one can save the marker, so there is still one charge.
-- **If the worker crashes,** either both things were saved or neither was, so trying again is safe.
-- **If something else goes wrong,** the error is raised and SQS tries again. After 3 failed tries, the message moves to a dead-letter queue instead of being lost.
-
-This is called **idempotency**: handling the same order twice has the same result as handling it once. The code is in [`lambda/worker.py`](lambda/worker.py).
-
-## How it works on AWS
+**[Try the live demo](https://d93wbr7f4yw25.cloudfront.net)**. No login, and no real money.
 
 ```mermaid
 flowchart LR
-    you([Your browser]) -->|opens the page| cf[CloudFront] --> s3[(S3: web page)]
-    you -->|sends the order| gw[API Gateway] --> api[Lambda: api]
-    api -->|2 copies| q1[SQS: naive orders] --> naive[Lambda: naive]
-    api -->|2 copies| q2[SQS: safe orders] --> safe[Lambda: safe]
-    naive -->|2 charges| db[(DynamoDB)]
-    safe -->|1 marker + 1 charge| db
+    page([Your order]) --> gw[API Gateway] --> api[Lambda] --> queue[SQS queue] --> worker[Lambda] --> db[(DynamoDB)]
 ```
 
+<details>
+<summary><b>What can go wrong, and what each cafe does</b></summary>
+
+| What goes wrong | The Forgetful Cafe | The Careful Cafe |
+|---|---|---|
+| You tap Pay twice | Charges you twice | Charges you once |
+| The barista drops your order | Keeps your money | Gives you a refund |
+| Someone else wants the last croissant | Sells it to both of you | Sells it once, and never charges the other customer |
+
+The Forgetful Cafe is wrong on purpose. In the code it is `naive`, and the Careful Cafe is `safe`.
+
+My first experiment, with only the double tap, is still at [`/double-tap.html`](https://d93wbr7f4yw25.cloudfront.net/double-tap.html).
+
+</details>
+
+<details>
+<summary><b>How the Careful Cafe protects your money</b></summary>
+
+- **Tapping twice:** both taps send the same payment key. The key is the order number, so the second tap finds the first order instead of making a new one.
+- **Messages that arrive twice:** Amazon SQS standard queues deliver each message *at least* once, not *exactly* once. So each step saves the order's new status together with its effect, such as the charge, in one DynamoDB transaction. It only works if the order still has the old status. A repeated step changes nothing.
+- **A crash halfway:** either everything in a step was saved or nothing was, so trying again is safe. After 3 failed tries, the message moves to a dead-letter queue.
+- **Something breaks after payment:** the refund and the status "refunded" are saved together, so there is exactly one refund.
+- **The last croissant:** the stock goes down only if at least 1 is left. DynamoDB checks and saves in one step, so two customers can't both get it. The charge comes after that.
+
+Handling the same thing twice with the same result as once is called **idempotency**. The code is in [`lambda/order_flow.py`](lambda/order_flow.py).
+
+**To be fair to both cafes:** in the croissant story, both look at the shelf, then pause for the same 2 seconds. The pause is there on purpose, to make the problem easy to see.
+
+</details>
+
+<details>
+<summary><b>How it works on AWS</b></summary>
+
 1. **CloudFront** delivers the web page, which is stored in a private **S3** bucket.
-2. **API Gateway** receives your order and passes it to the `api` **Lambda** function.
-3. `api` puts two copies of the order in each **SQS** queue.
-4. The `naive` and `safe` **Lambda** functions handle the copies and save the charges in **DynamoDB**.
-5. The page asks `api` for the result, which it reads from DynamoDB.
+2. **API Gateway** receives your order and passes it to the `api` **Lambda** function, which sets the price and saves the order.
+3. `api` puts a message in the **SQS** queue of the cafe you are in. Each cafe has its own queue.
+4. The `naive` or `safe` **Lambda** function picks up the message, does one small step, and sends a message for the next step.
+5. Everything is saved in **DynamoDB**. The page reads the amounts from there.
 
-Each queue also has a dead-letter queue for messages that fail 3 times. Everything is defined in Python with the AWS CDK, in [`stack.py`](stack.py).
+The panel next to the cafe shows these steps at reading speed. AWS is usually faster.
 
-## Run the tests
+Everything is defined in Python with the AWS CDK, in [`stack.py`](stack.py).
+
+</details>
+
+<details>
+<summary><b>Run the tests</b></summary>
 
 You need Python 3.13 and Node.js. The tests use a fake AWS, so they are free and need no AWS account.
 
@@ -62,7 +67,10 @@ You need Python 3.13 and Node.js. The tests use a fake AWS, so they are free and
     pip install -r requirements.txt
     python -m pytest
 
-## Deploy your own copy
+</details>
+
+<details>
+<summary><b>Deploy your own copy</b></summary>
 
 You need an AWS account and the AWS CLI, signed in with a default region set. This creates real AWS resources. They cost very little at low use, but they are not guaranteed to be free.
 
@@ -75,3 +83,5 @@ You need an AWS account and the AWS CLI, signed in with a default region set. Th
 3. Deploy again, then open the `SiteUrl`.
 
 To remove everything the demo created, run `npx aws-cdk@2 destroy`.
+
+</details>
