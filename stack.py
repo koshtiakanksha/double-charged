@@ -50,18 +50,23 @@ class DoubleChargedStack(Stack):
                 visibility_timeout=Duration.seconds(60),
                 dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=dlq),
             )
-            worker = function(f"{lane}-worker", f"worker.{lane}", {})
+            # The safe worker also runs the cafe's order flow, so it sends the next step.
+            env = {"SAFE_QUEUE": queues["safe"].queue_url} if lane == "safe" else {}
+            worker = function(f"{lane}-worker", f"worker.{lane}", env)
             worker.add_event_source(
                 sources.SqsEventSource(queues[lane], batch_size=1, max_concurrency=2)
             )
             table.grant(worker, "dynamodb:PutItem")
+            if lane == "safe":
+                table.grant(worker, "dynamodb:GetItem", "dynamodb:UpdateItem")
+                queues[lane].grant_send_messages(worker)
 
         api_fn = function("api", "api.handler", {
             "NAIVE_QUEUE": queues["naive"].queue_url,
             "SAFE_QUEUE": queues["safe"].queue_url,
             "DAILY_LIMIT": "500",
         })
-        table.grant(api_fn, "dynamodb:Query", "dynamodb:UpdateItem")
+        table.grant(api_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem")
         for queue in queues.values():
             queue.grant_send_messages(api_fn)
 
@@ -96,6 +101,7 @@ class DoubleChargedStack(Stack):
             cors_preflight=apigw.CorsPreflightOptions(
                 allow_origins=[site_url],
                 allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
+                allow_headers=["content-type"],  # lets the page send JSON
             ),
         )
         stage = api.add_stage(
@@ -106,5 +112,13 @@ class DoubleChargedStack(Stack):
         api.add_routes(path="/runs", methods=[apigw.HttpMethod.POST], integration=integration)
         api.add_routes(path="/runs/{id}", methods=[apigw.HttpMethod.GET], integration=integration)
         api.add_routes(path="/menu", methods=[apigw.HttpMethod.GET], integration=integration)
+        api.add_routes(path="/visits", methods=[apigw.HttpMethod.POST], integration=integration)
+        api.add_routes(path="/visits/{id}", methods=[apigw.HttpMethod.GET], integration=integration)
+        api.add_routes(path="/visits/{id}/table", methods=[apigw.HttpMethod.POST], integration=integration)
+        api.add_routes(path="/visits/{id}/orders", methods=[apigw.HttpMethod.POST], integration=integration)
+        api.add_routes(
+            path="/visits/{id}/orders/{order_id}/pickup",
+            methods=[apigw.HttpMethod.POST], integration=integration,
+        )
         CfnOutput(self, "ApiUrl", value=stage.url)
         CfnOutput(self, "SiteUrl", value=site_url)

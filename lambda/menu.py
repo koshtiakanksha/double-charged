@@ -19,6 +19,19 @@ OPTIONS = {
     "food": {},
 }
 
+# How many of each item a new visit starts with.
+STOCK = {
+    "coffee": 10,
+    "latte": 10,
+    "tea": 10,
+    "hot chocolate": 10,
+    "croissant": 3,
+    "muffin": 3,
+}
+
+# What can go wrong on purpose, so visitors can see how the cafe recovers.
+SURPRISES = ["none", "card declined", "kitchen accident"]
+
 # Visitors pick one of these, so nobody types a real name.
 CUP_NAMES = [
     "Biscuit", "Clover", "Hazel", "Maple", "Mocha", "Nutmeg",

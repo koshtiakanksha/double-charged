@@ -6,6 +6,8 @@ import uuid
 import boto3
 from botocore.exceptions import ClientError
 
+import order_flow
+
 db = boto3.client("dynamodb")
 TABLE = os.environ["TABLE"]
 
@@ -30,6 +32,9 @@ def safe(event, context):
     """Charges once per order_id, however many copies arrive."""
     for record in event["Records"]:
         order = json.loads(record["body"])
+        if order.get("type") == "order":  # a cafe order. No type means the old coffee run
+            order_flow.run_step(order)
+            continue
         run_id, order_id = order["run_id"], order["order_id"]
         try:
             db.transact_write_items(TransactItems=[

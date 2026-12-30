@@ -7,12 +7,16 @@ import boto3
 from botocore.exceptions import ClientError
 
 import menu
+import order_flow
+from order_flow import visit_row
 
 db = boto3.client("dynamodb")
 sqs = boto3.client("sqs")
 TABLE = os.environ["TABLE"]
 QUEUES = [os.environ["NAIVE_QUEUE"], os.environ["SAFE_QUEUE"]]
 DAILY_LIMIT = os.environ["DAILY_LIMIT"]
+TABLES = 6
+MAX_TRIES = 10  # orders and attacks in one visit
 
 
 def reply(status, body):
@@ -23,11 +27,21 @@ def reply(status, body):
     }
 
 
-def under_daily_limit():
+def read_body(event):
+    """The JSON object the browser sent, or {} if it is not one."""
+    try:
+        body = json.loads(event.get("body") or "{}")
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def under_daily_limit(counter=""):
+    """Count one more for today. Each counter name has its own limit."""
     try:
         db.update_item(
             TableName=TABLE,
-            Key={"pk": {"S": "LIMIT"}, "sk": {"S": time.strftime("%Y-%m-%d")}},
+            Key={"pk": {"S": "LIMIT"}, "sk": {"S": counter + time.strftime("%Y-%m-%d")}},
             UpdateExpression="ADD runs :one SET #t = :ttl",
             ConditionExpression="attribute_not_exists(runs) OR runs < :max",
             ExpressionAttributeNames={"#t": "ttl"},
@@ -83,12 +97,181 @@ def get_menu():
         "items": menu.ITEMS,
         "options": menu.OPTIONS,
         "cup_names": menu.CUP_NAMES,
+        "surprises": menu.SURPRISES,
     })
 
 
+def start_visit():
+    if not under_daily_limit("visits#"):
+        return reply(429, {"error": "The cafe is closed for today. Come back tomorrow."})
+    visit_id = str(uuid.uuid4())  # random, so nobody can guess another visitor's cafe
+    rows = [visit_row(visit_id, "VISIT", tries={"N": "0"})]
+    for item, amount in menu.STOCK.items():
+        rows.append(visit_row(visit_id, f"STOCK#{item}", left={"N": str(amount)}))
+    # All rows are saved together, so a visit can never start half-built.
+    db.transact_write_items(
+        TransactItems=[{"Put": {"TableName": TABLE, "Item": row}} for row in rows]
+    )
+    return show_visit(visit_id, 201)
+
+
+def load_visit(visit_id):
+    """Read every row of a visit, as {sk: row}. Empty if there is no such visit."""
+    if len(visit_id) != 36:
+        return {}
+    rows = db.query(
+        TableName=TABLE,
+        KeyConditionExpression="pk = :pk",
+        ExpressionAttributeValues={":pk": {"S": f"VISIT#{visit_id}"}},
+        ConsistentRead=True,
+    )["Items"]
+    return {row["sk"]["S"]: row for row in rows}
+
+
+def no_visit():
+    return reply(404, {"error": "We can't find that visit. Please start a new one."})
+
+
+def is_table(number):
+    return type(number) is int and 1 <= number <= TABLES
+
+
+def show_visit(visit_id, status=200):
+    rows = load_visit(visit_id)
+    if not rows:
+        return no_visit()
+    tables = {}
+    for number in range(1, TABLES + 1):
+        row = rows.get(f"TABLE#{number}")
+        tables[number] = row["cup_name"]["S"] if row else None  # None means free
+    orders = [row for sk, row in rows.items() if sk.startswith("ORDER#")]
+    orders.sort(key=lambda row: int(row["placed_at"]["N"]))
+    return reply(status, {
+        "visit_id": visit_id,
+        "tries_left": MAX_TRIES - int(rows["VISIT"]["tries"]["N"]),
+        "stock": {item: int(rows[f"STOCK#{item}"]["left"]["N"]) for item in menu.STOCK},
+        "tables": tables,
+        "orders": [show_order(row) for row in orders],
+    })
+
+
+def show_order(row):
+    return {
+        "order_id": row["sk"]["S"].removeprefix("ORDER#"),
+        "table": int(row["table_number"]["N"]),
+        "cup_name": row["cup_name"]["S"],
+        "item": row["item"]["S"],
+        "options": {name: choice["S"] for name, choice in row["options"]["M"].items()},
+        "price": int(row["price"]["N"]),
+        "status": row["status"]["S"],
+    }
+
+
+def use_a_try(visit_id):
+    """Count one order or attack. False if this visit has none left."""
+    try:
+        db.update_item(
+            TableName=TABLE,
+            Key={"pk": {"S": f"VISIT#{visit_id}"}, "sk": {"S": "VISIT"}},
+            UpdateExpression="ADD tries :one",
+            ConditionExpression="tries < :max",
+            ExpressionAttributeValues={":one": {"N": "1"}, ":max": {"N": str(MAX_TRIES)}},
+        )
+        return True
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
+
+
+def place_order(visit_id, body):
+    item, options = body.get("item"), body.get("options")
+    try:
+        price = menu.price(item, options)  # any price the browser sends is ignored
+    except ValueError as error:
+        return reply(400, {"error": str(error)})
+    surprise = body.get("surprise", "none")
+    if surprise not in menu.SURPRISES:
+        return reply(400, {"error": "Pick a surprise from the list."})
+    rows = load_visit(visit_id)
+    if not rows:
+        return no_visit()
+    number = body.get("table")
+    if not is_table(number) or f"TABLE#{number}" not in rows:
+        return reply(400, {"error": "Take a table before you order."})
+    if not use_a_try(visit_id):
+        return reply(429, {"error": f"You have used all {MAX_TRIES} tries for this visit."})
+    order_id = str(uuid.uuid4())
+    row = visit_row(
+        visit_id, f"ORDER#{order_id}",
+        table_number={"N": str(number)},
+        cup_name=rows[f"TABLE#{number}"]["cup_name"],
+        item={"S": item},
+        options={"M": {name: {"S": choice} for name, choice in options.items()}},
+        price={"N": str(price)},
+        surprise={"S": surprise},
+        status={"S": "placed"},
+        placed_at={"N": str(time.time_ns())},
+    )
+    db.put_item(TableName=TABLE, Item=row)
+    order_flow.send_step(visit_id, order_id, "reserve")
+    return reply(202, show_order(row))
+
+
+def pick_up(visit_id, order_id):
+    if len(visit_id) != 36 or len(order_id) != 36:
+        return reply(404, {"error": "We can't find that order."})
+    status = order_flow.pick_up(visit_id, order_id)
+    if status is None:
+        return reply(404, {"error": "We can't find that order."})
+    if status != "picked_up":
+        return reply(409, {"error": "That order is not ready to pick up."})
+    return show_visit(visit_id)
+
+
+def take_table(visit_id, body):
+    number, cup_name = body.get("table"), body.get("cup_name")
+    if not is_table(number):
+        return reply(400, {"error": f"Pick a table from 1 to {TABLES}."})
+    if cup_name not in menu.CUP_NAMES:
+        return reply(400, {"error": "Pick a cup name from the list."})
+    rows = load_visit(visit_id)
+    if not rows:
+        return no_visit()
+    try:
+        # DynamoDB checks and saves in one step, so two people can't both get the table.
+        db.put_item(
+            TableName=TABLE,
+            Item=visit_row(visit_id, f"TABLE#{number}", cup_name={"S": cup_name}),
+            ConditionExpression="attribute_not_exists(pk)",
+        )
+    except ClientError as error:
+        if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        if all(f"TABLE#{n}" in rows for n in range(1, TABLES + 1)):
+            return reply(409, {"error": "The cafe is full. Every table is taken."})
+        return reply(409, {"error": f"Table {number} is already taken. Pick another one."})
+    return show_visit(visit_id, 201)
+
+
+# Every request the API accepts, and the function that answers it.
+ROUTES = {
+    "POST /runs": lambda event: start_run(),
+    "GET /runs/{id}": lambda event: get_run(event["pathParameters"]["id"]),
+    "GET /menu": lambda event: get_menu(),
+    "POST /visits": lambda event: start_visit(),
+    "GET /visits/{id}": lambda event: show_visit(event["pathParameters"]["id"]),
+    "POST /visits/{id}/table": lambda event: take_table(
+        event["pathParameters"]["id"], read_body(event)),
+    "POST /visits/{id}/orders": lambda event: place_order(
+        event["pathParameters"]["id"], read_body(event)),
+    "POST /visits/{id}/orders/{order_id}/pickup": lambda event: pick_up(
+        event["pathParameters"]["id"], event["pathParameters"]["order_id"]),
+}
+
+
 def handler(event, context):
-    if event["routeKey"] == "POST /runs":
-        return start_run()
-    if event["routeKey"] == "GET /menu":
-        return get_menu()
-    return get_run(event["pathParameters"]["id"])
+    route = ROUTES.get(event["routeKey"])
+    if route is None:
+        return reply(404, {"error": "Not found."})
+    return route(event)

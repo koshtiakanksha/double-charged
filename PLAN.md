@@ -4,7 +4,7 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** Stage 1 is done. Next is Stage 2, starting with the list of routes.
+**Now:** Stage 4, ready for me to deploy and complete one visit on real AWS.
 
 ## Decisions I made
 
@@ -60,35 +60,35 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
 
 ## Stage 2: Visit, table and order
 
-- [ ] Give `api.py` a proper list of routes, and check that the old demo still passes its tests
-- [ ] Start a visit: a private cafe with 6 tables, stock and a hard-to-guess visit ID
-- [ ] Take a free table, using a conditional write
-- [ ] Place an order, with the price saved by the server
+- [x] Give `api.py` a proper list of routes, and check that the old demo still passes its tests
+- [x] Start a visit: a private cafe with 6 tables, stock and a hard-to-guess visit ID
+- [x] Take a free table, using a conditional write
+- [x] Place an order, with the price saved by the server
 
 **What I will learn:** API design, and storing different kinds of data in one DynamoDB table.
 **How I know it works:** tests cover taking a table, a taken table, a full cafe, the daily limit and the limit of 10 per visit.
 
 ## Stage 3: The order flow
 
-- [ ] Move an order through placed, stock reserved, paid, made and picked up, one small step at a time
-- [ ] Reserve stock with a conditional write. If there is none, end the order as sold out, with no charge
-- [ ] Make each step safe to repeat, using the marker idea from `worker.py`
-- [ ] Use an SQS delay for the time the barista needs
-- [ ] If payment fails, release the stock once, and only once
-- [ ] If something fails after payment, refund once, and only once
-- [ ] Test sold out: no charge, no refund, and stock stays at 0
-- [ ] Test a failed payment: no charge, and the stock goes back up by exactly 1
-- [ ] Test a failure after payment: 1 charge and 1 refund
-- [ ] Test every step running twice, and a crash between any two steps
+- [x] Move an order through placed, stock reserved, paid, made and picked up, one small step at a time
+- [x] Reserve stock with a conditional write. If there is none, end the order as sold out, with no charge
+- [x] Make each step safe to repeat, using the marker idea from `worker.py`
+- [x] Use an SQS delay for the time the barista needs
+- [x] If payment fails, release the stock once, and only once
+- [x] If something fails after payment, refund once, and only once
+- [x] Test sold out: no charge, no refund, and stock stays at 0
+- [x] Test a failed payment: no charge, and the stock goes back up by exactly 1
+- [x] Test a failure after payment: 1 charge and 1 refund
+- [x] Test every step running twice, and a crash between any two steps
 
 **What I will learn:** state machines, and reserving before charging, and undoing earlier steps when a later one fails (the "saga" pattern).
 **How I know it works:** every order ends in one of four ways: picked up and paid once, sold out and never charged, payment failed with the stock released, or refunded in full.
 
 ## Stage 4: A simple page for a normal visit
 
-- [ ] Build `/cafe/index.html`: pick a table, order, pay with pretend money, watch, pick up
-- [ ] Show clear messages for sold out ("you were not charged"), payment failed and refunded
-- [ ] Test it with fake replies on desktop and phone widths
+- [x] Build `/cafe/index.html`: pick a table, order, pay with pretend money, watch, pick up
+- [x] Show clear messages for sold out ("you were not charged"), payment failed and refunded
+- [x] Test it with fake replies on desktop and phone widths
 - [ ] **(me)** Deploy, then complete one visit on real AWS
 - [ ] Check that the old page still works
 

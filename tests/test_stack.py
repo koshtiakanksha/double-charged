@@ -53,4 +53,6 @@ def test_api_routes(template):
     routes = template.find_resources("AWS::ApiGatewayV2::Route").values()
     assert {route["Properties"]["RouteKey"] for route in routes} == {
         "POST /runs", "GET /runs/{id}", "GET /menu",
+        "POST /visits", "GET /visits/{id}", "POST /visits/{id}/table",
+        "POST /visits/{id}/orders", "POST /visits/{id}/orders/{order_id}/pickup",
     }
