@@ -30,7 +30,7 @@ STOCK = {
 }
 
 # What can go wrong on purpose, so visitors can see how the cafe recovers.
-SURPRISES = ["none", "card declined", "kitchen accident"]
+SURPRISES = ["none", "card declined", "kitchen accident", "last croissant"]
 
 # Visitors pick one of these, so nobody types a real name.
 CUP_NAMES = [

@@ -12,6 +12,9 @@ SQS can deliver a message twice, and a worker can crash halfway. So each step sa
 the order's new status together with its effect (stock, charge or refund), and only
 if the order still has the old status. Running a step again then changes nothing.
 
+In the "last croissant" story, both cafes first look at the shelf and then pause for the
+same time. Two customers can then both see the last one. What happens next is different.
+
 The Forgetful Cafe does none of this, on purpose. See run_forgetful_step.
 """
 import json
@@ -26,6 +29,7 @@ db = boto3.client("dynamodb")
 sqs = boto3.client("sqs")
 TABLE = os.environ["TABLE"]
 MAKE_SECONDS = 5  # how long the barista needs
+LOOK_SECONDS = 2  # the pause between looking at the shelf and taking the last croissant
 QUEUES = {"careful": "SAFE_QUEUE", "forgetful": "NAIVE_QUEUE"}
 
 
@@ -57,6 +61,22 @@ def read_order(visit_id, order_id):
     )["Item"]
 
 
+def shelf(order):
+    """The row that says how many are left. In the last croissant story, each cafe has its own."""
+    if order["surprise"]["S"] == "last croissant":
+        return f"LAST#{order['cafe']['S']}"
+    return f"STOCK#{order['item']['S']}"
+
+
+def left_on_shelf(order):
+    row = db.get_item(
+        TableName=TABLE,
+        Key={"pk": order["pk"], "sk": {"S": shelf(order)}},
+        ConsistentRead=True,
+    )["Item"]
+    return int(row["left"]["N"])
+
+
 def change_status(order, old, new):
     """Move the order from old to new, only if it still has the old status."""
     return {"Update": {
@@ -73,7 +93,7 @@ def take_stock(order):
     """Take 1 from the stock, only if at least 1 is left."""
     return {"Update": {
         "TableName": TABLE,
-        "Key": {"pk": order["pk"], "sk": {"S": f"STOCK#{order['item']['S']}"}},
+        "Key": {"pk": order["pk"], "sk": {"S": shelf(order)}},
         "UpdateExpression": "SET #left = #left - :one",
         "ConditionExpression": "#left >= :one",
         "ExpressionAttributeNames": {"#left": "left"},
@@ -84,7 +104,7 @@ def take_stock(order):
 def release_stock(order):
     return {"Update": {
         "TableName": TABLE,
-        "Key": {"pk": order["pk"], "sk": {"S": f"STOCK#{order['item']['S']}"}},
+        "Key": {"pk": order["pk"], "sk": {"S": shelf(order)}},
         "UpdateExpression": "SET #left = #left + :one",
         "ExpressionAttributeNames": {"#left": "left"},
         "ExpressionAttributeValues": {":one": {"N": "1"}},
@@ -117,6 +137,11 @@ def save_together(*writes):
             time.sleep(0.1 * 2 ** attempt)  # another order is using the same row
 
 
+def look(order):
+    if left_on_shelf(order) < 1:
+        save_together(change_status(order, "placed", "sold_out"))
+
+
 def reserve(order):
     refused = save_together(change_status(order, "placed", "reserved"), take_stock(order))
     if refused == [1]:  # the order is fine, but the stock is gone
@@ -137,7 +162,7 @@ def make(order):
     save_together(change_status(order, "paid", "made"))
 
 
-STEPS = {"reserve": reserve, "pay": pay, "make": make}
+STEPS = {"look": look, "reserve": reserve, "pay": pay, "make": make}
 
 
 def run_step(message):
@@ -146,6 +171,8 @@ def run_step(message):
     # Look at the saved status, not at what this run did. If an earlier try crashed
     # after saving, the next message was never sent, so it has to be sent now.
     status = read_order(visit_id, order_id)["status"]["S"]
+    if step == "look" and status == "placed":
+        send_step(visit_id, order_id, "reserve", delay=LOOK_SECONDS)
     if step == "reserve" and status == "reserved":
         send_step(visit_id, order_id, "pay")
     if step == "pay" and status == "paid":
@@ -156,13 +183,43 @@ def run_forgetful_step(message):
     """The bugs, on purpose: never checks what already happened, and never refunds."""
     visit_id, order_id, step = message["visit_id"], message["order_id"], message["step"]
     order = read_order(visit_id, order_id)
+    if step == "look":
+        if left_on_shelf(order) < 1:
+            set_status(order, "sold_out")
+        else:
+            send_step(visit_id, order_id, "pay", delay=LOOK_SECONDS, cafe="forgetful")
     if step == "pay":
         db.put_item(**money_row(order, "CHARGE")["Put"])
         set_status(order, "paid")
+        if order["surprise"]["S"] == "last croissant":
+            take_without_looking(order)
         send_step(visit_id, order_id, "make", delay=MAKE_SECONDS, cafe="forgetful")
     if step == "make":
-        accident = order["surprise"]["S"] == "kitchen accident"
-        set_status(order, "dropped" if accident else "made")
+        if order["surprise"]["S"] == "kitchen accident":
+            set_status(order, "dropped")
+        elif "nothing_left" in order:  # paid for, but there was nothing left to give
+            set_status(order, "missing")
+        else:
+            set_status(order, "made")
+
+
+def take_without_looking(order):
+    """Take 1 from the shelf, even if it is empty. That is how it can go below 0."""
+    left = db.update_item(
+        TableName=TABLE,
+        Key={"pk": order["pk"], "sk": {"S": shelf(order)}},
+        UpdateExpression="SET #left = #left - :one",
+        ExpressionAttributeNames={"#left": "left"},
+        ExpressionAttributeValues={":one": {"N": "1"}},
+        ReturnValues="UPDATED_NEW",
+    )["Attributes"]["left"]["N"]
+    if int(left) < 0:
+        db.update_item(
+            TableName=TABLE,
+            Key={"pk": order["pk"], "sk": order["sk"]},
+            UpdateExpression="SET nothing_left = :yes",
+            ExpressionAttributeValues={":yes": {"BOOL": True}},
+        )
 
 
 def set_status(order, status):

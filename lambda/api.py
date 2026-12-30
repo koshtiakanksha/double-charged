@@ -151,6 +151,10 @@ def show_visit(visit_id, status=200):
         "visit_id": visit_id,
         "tries_left": MAX_TRIES - int(rows["VISIT"]["tries"]["N"]),
         "stock": {item: int(rows[f"STOCK#{item}"]["left"]["N"]) for item in menu.STOCK},
+        "last_croissant": {
+            cafe: int(rows[f"LAST#{cafe}"]["left"]["N"])
+            for cafe in ("forgetful", "careful") if f"LAST#{cafe}" in rows
+        },
         "tables": tables,
         "orders": [show_order(row, rows) for row in orders],
     })
@@ -204,6 +208,9 @@ def place_order(visit_id, body):
     surprise = body.get("surprise", "none")
     if surprise not in menu.SURPRISES:
         return reply(400, {"error": "Pick a surprise from the list."})
+    last_one = surprise == "last croissant"
+    if last_one and item != "croissant":
+        return reply(400, {"error": "This story only works with a croissant."})
     cafe = body.get("cafe", "careful")
     if cafe not in ("careful", "forgetful"):
         return reply(400, {"error": "Pick one of the two cafes."})
@@ -241,8 +248,26 @@ def place_order(visit_id, body):
         if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
             raise
         row = order_flow.read_order(visit_id, order_id)  # a second tap: use the first order
-    order_flow.send_step(visit_id, order_id, "reserve" if cafe == "careful" else "pay", cafe=cafe)
+    if last_one:
+        put_out_last_croissant(visit_id, cafe)
+        first_step = "look"
+    else:
+        first_step = "reserve" if cafe == "careful" else "pay"
+    order_flow.send_step(visit_id, order_id, first_step, cafe=cafe)
     return reply(202, show_order(row))
+
+
+def put_out_last_croissant(visit_id, cafe):
+    """Put 1 croissant on this cafe's shelf, only the first time someone asks for it."""
+    try:
+        db.put_item(
+            TableName=TABLE,
+            Item=visit_row(visit_id, f"LAST#{cafe}", left={"N": "1"}),
+            ConditionExpression="attribute_not_exists(pk)",
+        )
+    except ClientError as error:
+        if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
 
 
 def pick_up(visit_id, order_id):

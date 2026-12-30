@@ -135,13 +135,17 @@ const TROUBLES = {
     choice: "The barista drops my order",
     why: "The Careful Cafe saves every step of an order. When something fails after you paid, it saves one refund. The Forgetful Cafe takes the money and never looks back.",
   },
+  last: {
+    choice: "Someone else wants the last croissant",
+    why: "Both cafes looked at the shelf, saw one croissant, and paused for the same 2 seconds. Then the Forgetful Cafe charged both customers without looking again. The Careful Cafe takes the croissant only if it is still there, and charges after that. So only one customer pays.",
+  },
   none: {
     choice: "Nothing goes wrong",
     why: "On a good day both cafes look the same. That is why these bugs are easy to miss. Now try it with a problem!",
   },
 };
 const TABLES = { 1: [70, 350], 2: [185, 350], 3: [300, 350], 4: [70, 452], 5: [185, 452], 6: [300, 452] };
-const DOOR = [52, 318], TILL = [430, 452], BARISTA_HOME = [670, 300], CASHIER = [540, 300];
+const DOOR = [52, 318], TILL = [430, 452], TILL_OTHER = [368, 470], BARISTA_HOME = [670, 300], CASHIER = [540, 300];
 
 const $ = (selector) => document.querySelector(selector);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -158,7 +162,7 @@ const person = (id, skin, coat, hair, more = "") => `
 <path d="M-27 -46V-92q0-26 27-26t27 26V-46Z" fill="${coat}"/>
 ${more}
 <g class="arm"><path d="M20 -100q22 14 14 34" fill="none" stroke="${skin}" stroke-width="11" stroke-linecap="round"/>
-<g class="carry"><path d="M24 -88h26l-4 26h-18Z" fill="#fff" stroke="#483929" stroke-width="2.5"/><path d="M50 -82q10 6-2 12" fill="none" stroke="#483929" stroke-width="2.5"/></g></g>
+<g class="carry" transform="translate(38 -62)"></g></g>
 <g class="head"><circle cy="-138" r="24" fill="${skin}"/>${hair}
 <circle cx="-8" cy="-137" r="2.8" fill="#483929"/><circle cx="8" cy="-137" r="2.8" fill="#483929"/>
 <path class="smile" d="M-8 -127q8 7 16 0" fill="none" stroke="#483929" stroke-width="2.5" stroke-linecap="round"/>
@@ -172,7 +176,15 @@ const tableDrawing = ([number, [x, y]]) => `
 <text y="38" x="30" text-anchor="middle" font-size="20" fill="#483929">${number}</text>
 <g class="cups"></g></g>`;
 
-const cup = (x) => `<path d="M${x - 11} -26h22l-3 24h-16Z" fill="#fff" stroke="#483929" stroke-width="2.5"/>`;
+// One item from the menu, standing on 0,0.
+function goods(item, x = 0) {
+  const outline = 'stroke="#483929" stroke-width="2.5" stroke-linejoin="round"';
+  const drawings = {
+    croissant: `<path d="M-19 -2q-3-19 19-20q22 1 19 20q-8-9-19-9t-19 9Z" fill="#E0A050" ${outline}/><path d="M-7 -20l2 9M7 -20l-2 9" ${outline}/>`,
+    muffin: `<path d="M-11 -13h22l-4 13h-14Z" fill="#8E5B3A" ${outline}/><path d="M-15 -12q0-14 15-14t15 14Z" fill="#E0A050" ${outline}/>`,
+  };
+  return `<g transform="translate(${x} 0)">${drawings[item] || `<path d="M-12 -26h24l-4 26h-16Z" fill="#fff" ${outline}/>`}</g>`;
+}
 
 function drawScene() {
   $("#scene").innerHTML = `
@@ -188,10 +200,12 @@ ${person("cashier", "#F0C3A0", "#8583B0", '<path d="M-26 -132q-4-34 26-34t26 34q
 <path d="M462 240l6-18h58l6 18Z" fill="#483929"/><rect x="464" y="184" width="66" height="40" rx="6" fill="#483929"/><rect x="469" y="189" width="56" height="30" rx="3" fill="#DDEFF0"/><text id="till" x="497" y="211" text-anchor="middle" font-size="21" fill="#483929">$0</text>
 <g id="machine"><rect x="712" y="170" width="76" height="70" rx="8" fill="#C5CAC8"/><rect class="dark" x="712" y="170" width="76" height="18" rx="6"/><path d="M738 196h24v10h-24Z" fill="#483929"/><path d="M740 214h20l-3 24h-14Z" fill="#fff" stroke="#483929" stroke-width="2"/>
 <circle class="steam" cx="742" cy="166" r="9" fill="#fff"/><circle class="steam b" cx="760" cy="166" r="7" fill="#fff"/></g></g>
+<g id="last-one" class="fade off"><rect x="574" y="226" width="62" height="14" rx="3" fill="#fff" stroke="#483929" stroke-width="2"/><g transform="translate(605 228)">${goods("croissant")}</g><text x="605" y="276" text-anchor="middle" font-size="17" fill="#fff">1 left</text></g>
+<g id="other-fade" class="fade off">${person("other", "#8F5B3C", "#6E93B5", '<path d="M-25 -134q-2-32 25-32t25 32q-10-10-25-10t-25 10Z" fill="#D8D3CC"/>')}</g>
 ${person("customer", "#C98D64", "#E0B257", '<path d="M-25 -128q-8-38 25-38t25 34q-12-2-22-12-10 10-20 10Z" fill="#5A3222"/>')}
 ${Object.entries(TABLES).map(tableDrawing).join("")}
 <g id="spill" class="fade off"><ellipse rx="42" ry="10" fill="#5A3222" stroke="#fff" stroke-width="1.5"/><path d="M-20 -6l14-14 8 12ZM8 -4l16-10 4 12Z" fill="#fff" stroke="#483929" stroke-width="2"/></g>
-<g id="falling" class="mover off"><path d="M-13 -26h26l-4 26h-18Z" fill="#fff" stroke="#483929" stroke-width="2.5"/></g>
+<g id="falling" class="mover off"></g>
 <g id="money" class="mover off"><circle r="27" fill="#F3CF8A" stroke="#8A6420" stroke-width="3"/><text id="money-text" y="8" text-anchor="middle" font-size="22" fill="#483929"></text></g>`;
 }
 
@@ -238,13 +252,14 @@ function enterCafe(cafe) {
   place("barista", BARISTA_HOME);
   place("cashier", CASHIER);
   place("customer", DOOR);
+  place("other", DOOR);
   $("#scene").getBoundingClientRect();
 }
 
 // Subtitles, like in a film. The person who speaks moves.
 async function say(who, text, ms = 2300) {
   document.querySelectorAll(".talking").forEach((el) => el.classList.remove("talking"));
-  const speaker = { Cashier: "cashier", Barista: "barista", You: "customer" }[who];
+  const speaker = { Cashier: "cashier", Barista: "barista", You: "customer", "Other customer": "other" }[who];
   if (speaker) $("#" + speaker).classList.add("talking");
   const line = document.createElement("span");
   if (who) {
@@ -278,18 +293,19 @@ const short = (id) => id.slice(0, 4);
 const countRows = (orders, field, price) => Math.round(sum(orders, field) / price);
 
 // Shows the real rows that this order left in DynamoDB. Extra charges are red.
-function showRows(orders, price) {
+function showRows(orders, price, owner = () => "", ...more) {
   const rows = [];
   let charges = 0;
   for (const order of orders) {
     const id = short(order.order_id);
-    rows.push(["ORDER " + id, order.status.replace("_", " "), ""]);
+    rows.push(["ORDER " + id + owner(order), order.status.replace("_", " "), ""]);
     for (let i = 0; i < countRows([order], "charged", price); i++) {
       charges++;
       rows.push(charges > 1 ? ["EXTRA CHARGE " + id, "$" + price, "bad"] : ["CHARGE " + id, "$" + price, ""]);
     }
     for (let i = 0; i < countRows([order], "refunded", price); i++) rows.push(["REFUND " + id, "$" + price, "good"]);
   }
+  rows.push(...more);
   $("#rows").replaceChildren(...rows.map(([name, value, className]) => {
     const line = document.createElement("tr");
     line.className = className;
@@ -421,12 +437,13 @@ async function call(path, body) {
   return reply;
 }
 
-// Ask for news until every order with this key has left the given steps.
-async function waitUntilPast(steps, visitId, key) {
+// Ask for news until every order with these keys has left the given steps.
+async function waitUntilPast(steps, visitId, ...keys) {
   for (let tries = 0; tries < 50; tries++) {
     const visit = await call("/visits/" + visitId);
-    const orders = visit.orders.filter((order) => order.key === key);
-    if (orders.length && !orders.some((order) => steps.includes(order.status))) return orders;
+    const orders = visit.orders.filter((order) => keys.includes(order.key));
+    orders.shelf = visit.last_croissant;
+    if (orders.length >= keys.length && !orders.some((order) => steps.includes(order.status))) return orders;
     if (tries === 12) say("", "AWS is trying again. This can take a minute...", 0);
     await wait(1500);
   }
@@ -467,6 +484,7 @@ async function serve(cafe, plan, firstTime) {
   if (firstTime) await ask("Time to pay (pretend money)", { pay: `Pay $${order.price}` });
   else await wait(2000);
 
+  $("#barista .carry").innerHTML = $("#falling").innerHTML = goods(order.item);
   $("#till").textContent = "...";
   say("", "Your payment is on its way to AWS...", 0);
   await tap(1);
@@ -531,7 +549,7 @@ async function serve(cafe, plan, firstTime) {
   if (broken.length) await dropIt([x + 78, y + 40], result, order);
   if (made.length) {
     $("#barista").classList.remove("carrying");
-    $(`[data-table="${table}"] .cups`).innerHTML = made.map((_, i) => cup(i * 26 - (made.length - 1) * 13)).join("");
+    $(`[data-table="${table}"] .cups`).innerHTML = made.map((_, i) => goods(order.item, (i * 2 - made.length + 1) * 18)).join("");
     await Promise.all(made.map((o) => call(`/visits/${visitId}/orders/${o.order_id}/pickup`, {}).catch(() => {})));
     if (made.length > 1) {
       await say("Barista", `${made.length} orders, so here are ${made.length}. Enjoy!`);
@@ -543,6 +561,105 @@ async function serve(cafe, plan, firstTime) {
   }
   if (!made.length && !broken.length) await say("Cashier", "Sorry, we are sold out. You were not charged.", 2800);
   return result;
+}
+
+// Two customers want the last croissant. Both orders really go to AWS at the same time.
+async function serveLastOne(cafe, plan, firstTime) {
+  const { order, table, otherTable, visitId } = plan;
+  const careful = cafe === "careful";
+  const people = [
+    { who: "You", id: "customer", key: crypto.randomUUID(), table },
+    { who: "Other customer", id: "other", key: crypto.randomUUID(), table: otherTable },
+  ];
+  const personOf = (o) => people.find((p) => p.key === o.key);
+  const owner = (o) => o.key === people[0].key ? " (you)" : " (other)";
+  const shelfRow = (orders) => ["SHELF, croissants left", String(orders.shelf[cafe]), orders.shelf[cafe] < 0 ? "bad" : ""];
+
+  clearCloud(cafe);
+  if (!firstTime) {
+    enterCafe(cafe);
+    say("", `Same croissant, same two customers, but now in ${CAFES[cafe].name}.`, 0);
+    $("#last-one").classList.remove("off");
+    await walk("customer", TILL);
+  }
+  $("#barista .carry").innerHTML = goods("croissant");
+  $("#other-fade").classList.remove("off");
+  await walk("other", TILL_OTHER);
+  await say("Other customer", "One croissant for me, please!", 1800);
+  say("Cashier", `That is $${order.price} each. There is only 1 left...`, 0);
+  if (firstTime) await ask("You both want it. Quick!", { pay: `Pay $${order.price}` });
+  else await wait(2200);
+
+  $("#till").textContent = "...";
+  say("", "You both pay at the same moment...", 0);
+  const saved = await Promise.all(people.map((p) => call(`/visits/${visitId}/orders`, {
+    table: p.table, item: "croissant", options: {}, cafe, key: p.key, surprise: "last croissant",
+  })));
+  await cloud("gateway", "2 orders came in at the same moment");
+  await cloud("api", `Saved both orders: ${short(saved[0].order_id)} is yours, ${short(saved[1].order_id)} is theirs`, 2200);
+  await cloud("queue", "2 order slips added");
+
+  const keys = people.map((p) => p.key);
+  const paid = await waitUntilPast(["placed", "reserved"], visitId, ...keys);
+  const charged = paid.filter((o) => o.charged);
+  await cloud("worker", charged.length > 1 ? "Both orders saw 1 left. After a pause, it charged both without looking again"
+    : careful ? "Took the croissant only if it was still there, so only one order got it. Charged after that"
+    : "This time the orders ran one after the other, so the second one saw an empty shelf", 3400);
+  showRows(paid, order.price, owner, shelfRow(paid));
+  cloud("db", charged.length > 1 ? "2 charges for 1 croissant" : "1 charge for 1 croissant", 0);
+  let total = 0;
+  for (const o of charged) {
+    await moveMoney(overHead(personOf(o).id), [497, 200], order.price);
+    setTill(total += order.price);
+  }
+  const refused = paid.filter((o) => o.status === "sold_out").map(personOf);
+  for (const p of refused) {
+    $("#" + p.id).classList.add("sad");
+    await say("Cashier", p.who === "You" ? "Sorry, the other customer got the last one. You were not charged."
+      : "Sorry, that was the last one. The other customer was not charged.", 3200);
+  }
+
+  say("Cashier", charged.length > 1 ? "Thank you both! Take a seat." : "Thank you! Take a seat.", 0);
+  const ready = waitUntilPast(["placed", "reserved", "paid"], visitId, ...keys);
+  ready.catch(() => {});  // handled below, when we wait for it
+  await Promise.all(charged.map(personOf).map(async (p) => {
+    const [x, y] = TABLES[p.table];
+    $("#scene").insertBefore(p.id === "other" ? $("#other-fade") : $("#customer"), $(`[data-table="${p.table}"]`));
+    await walk(p.id, [x, y + 52]);
+    $("#" + p.id).classList.add("sitting");
+  }));
+  cloud("queue", "Holds the next slips for 5 seconds, while the barista works", 0);
+  const orders = await ready;
+  const winner = orders.find((o) => o.status === "made");
+  const losers = orders.filter((o) => o.status === "missing");
+  await cloud("worker", losers.length ? "Gave the croissant to one customer. The other one paid for nothing"
+    : "Marked the order as made", 2200);
+  showRows(orders, order.price, owner, shelfRow(orders));
+  cloud("db", losers.length ? "It sold a croissant it did not have" : "The final rows for both orders", 0);
+
+  if (winner) {
+    const p = personOf(winner);
+    const [x, y] = TABLES[p.table];
+    $("#last-one").classList.add("off");
+    $("#barista").classList.add("carrying");
+    say("Barista", "One croissant, the last one!", 0);
+    await walk("barista", [400, 300]);
+    $("#scene").insertBefore($("#barista"), $(`[data-table="${p.table}"]`));
+    await walk("barista", [400, y + 40], [x + 78, y + 40]);
+    $("#barista").classList.remove("carrying");
+    $(`[data-table="${p.table}"] .cups`).innerHTML = goods("croissant");
+    call(`/visits/${visitId}/orders/${winner.order_id}/pickup`, {}).catch(() => {});
+    await say(p.who, "Lovely, thank you!", 1800);
+  }
+  for (const p of losers.map(personOf)) {
+    $("#" + p.id).classList.add("sad");
+    await say(p.who, `I paid $${order.price} too! Where is my croissant?`, 2600);
+    await say("Barista", "Oh... that was the last one. Next, please!", 2400);
+  }
+  return {
+    orders: orders.length, charged: sum(orders, "charged"), refunded: sum(orders, "refunded"),
+    got: winner ? 1 : 0, payers: charged.length, lucky: !careful && charged.length === 1,
+  };
 }
 
 async function dropIt([x, y], result, order) {
@@ -577,7 +694,9 @@ function bill(cafe, result, order) {
   element.className = "bill " + (fair ? "good" : "bad");
   const amount = document.createElement("strong");
   amount.textContent = "$" + paid;
-  const got = result.got ? `for ${result.got === 1 ? "one" : result.got} ${order.item}${result.got > 1 ? " orders" : ""}` : "for nothing";
+  const got = result.payers > 1 ? `from ${result.payers} customers, for one croissant`
+    : result.payers ? "from one customer. The other paid nothing"
+    : result.got ? `for ${result.got === 1 ? "one" : result.got} ${order.item}${result.got > 1 ? " orders" : ""}` : "for nothing";
   const rows = (count, name) => `${count} ${name}${count === 1 ? "" : "s"}`;
   const proof = document.createElement("small");
   proof.style.display = "block";
@@ -612,23 +731,39 @@ async function story(menu) {
   say("", `Welcome to ${CAFES[first].name}.`, 0);
   await walk("customer", TILL);
   say("Cashier", "Hello! What can I get you?", 0);
-  const order = await askOrder(menu);
+  let order;
+  if (trouble === "last") {
+    order = { item: "croissant", options: {}, price: menu.items.croissant.price };
+    $("#last-one").classList.remove("off");
+    await say("You", "A croissant, please.", 1800);
+  } else {
+    order = await askOrder(menu);
+  }
   say("Cashier", "Good choice! Where would you like to sit?", 0);
   const table = await askTable();
 
   // One visit per story, shared by both cafes.
   const visit = await call("/visits", {});
-  const cupName = menu.cup_names[Math.floor(Math.random() * menu.cup_names.length)];
-  await call(`/visits/${visit.visit_id}/table`, { table, cup_name: cupName });
+  const names = [...menu.cup_names].sort(() => Math.random() - 0.5);
+  await call(`/visits/${visit.visit_id}/table`, { table, cup_name: names[0] });
   const plan = { trouble, order, table, visitId: visit.visit_id };
+  let play = serve;
+  if (trouble === "last") {
+    play = serveLastOne;
+    plan.otherTable = (table + 1) % 6 + 1;
+    await call(`/visits/${visit.visit_id}/table`, { table: plan.otherTable, cup_name: names[1] });
+  }
 
   const results = {};
-  results[first] = await serve(first, plan, true);
+  results[first] = await play(first, plan, true);
   say("", "Would the other cafe do the same?", 0);
   await ask("Your bill", { go: `Now see ${CAFES[second].name}` }, bills(results, order));
-  results[second] = await serve(second, plan, false);
+  results[second] = await play(second, plan, false);
   say("", "Same order, same problem, two cafes.", 0);
-  await ask("What made the difference?", { again: "Play again" }, bills(results, order), paragraph(TROUBLES[trouble].why));
+  await ask("What made the difference?", { again: "Play again" }, bills(results, order),
+    paragraph(results.forgetful.lucky
+      ? "The Forgetful Cafe got lucky: its orders ran one after the other, so the second one saw an empty shelf. It has no protection, so play again and it may charge both."
+      : TROUBLES[trouble].why));
 }
 
 async function start() {

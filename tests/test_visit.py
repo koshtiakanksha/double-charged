@@ -99,6 +99,7 @@ def test_fake_price_is_ignored_by_the_api(call, seated):
     {"table": None},
     {"surprise": "free coffee"},
     {"cafe": "tea house"},
+    {"surprise": "last croissant"},  # a latte is not a croissant
     {"key": "short"},
     {"key": 5},
     {"key": "#" * 36},
