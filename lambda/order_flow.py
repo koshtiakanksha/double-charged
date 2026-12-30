@@ -25,6 +25,8 @@ import uuid
 import boto3
 from botocore.exceptions import ClientError
 
+import menu
+
 db = boto3.client("dynamodb")
 sqs = boto3.client("sqs")
 TABLE = os.environ["TABLE"]
@@ -162,6 +164,56 @@ def make(order):
     save_together(change_status(order, "paid", "made"))
 
 
+# The Careful Cafe's scoreboard. It has no ttl, so DynamoDB never deletes it.
+SCORE = {"pk": {"S": "SCORE"}, "sk": {"S": "careful"}}
+FINISHED = ("made", "picked_up", "sold_out", "payment_failed", "refunded")
+
+
+def count_once(row, marker, score):
+    """Add 1 to a score and mark the row, together. A marked row is never counted again."""
+    save_together(
+        {"Update": {
+            "TableName": TABLE,
+            "Key": {"pk": row["pk"], "sk": row["sk"]},
+            "UpdateExpression": f"SET {marker} = :yes",
+            "ConditionExpression": f"attribute_not_exists({marker})",
+            "ExpressionAttributeValues": {":yes": {"BOOL": True}},
+        }},
+        {"Update": {
+            "TableName": TABLE,
+            "Key": SCORE,
+            "UpdateExpression": f"ADD {score} :one",
+            "ExpressionAttributeValues": {":one": {"N": "1"}},
+        }},
+    )
+
+
+def update_score(order):
+    """Count a finished order, and look for mistakes in the rows that were really saved."""
+    rows = db.query(
+        TableName=TABLE,
+        KeyConditionExpression="pk = :pk",
+        ExpressionAttributeValues={":pk": order["pk"]},
+        ConsistentRead=True,
+    )["Items"]
+
+    def count(kind, of):
+        prefix = f"{kind}#{of['sk']['S'].removeprefix('ORDER#')}#"
+        return sum(row["sk"]["S"].startswith(prefix) for row in rows)
+
+    count_once(order, "counted", "orders")
+    if count("CHARGE", order) > 1:
+        count_once(order, "counted_double", "double_charges")
+
+    # Sold means paid for and not refunded. More sold than the shelf had is a mistake.
+    sold = [row for row in rows if row["sk"]["S"].startswith("ORDER#")
+            and row["cafe"]["S"] == "careful" and shelf(row) == shelf(order)
+            and count("CHARGE", row) > count("REFUND", row)]
+    had = 1 if order["surprise"]["S"] == "last croissant" else menu.STOCK[order["item"]["S"]]
+    if len(sold) > had:
+        count_once({"pk": order["pk"], "sk": {"S": shelf(order)}}, "counted_sold_twice", "sold_twice")
+
+
 STEPS = {"look": look, "reserve": reserve, "pay": pay, "make": make}
 
 
@@ -170,7 +222,10 @@ def run_step(message):
     STEPS[step](read_order(visit_id, order_id))
     # Look at the saved status, not at what this run did. If an earlier try crashed
     # after saving, the next message was never sent, so it has to be sent now.
-    status = read_order(visit_id, order_id)["status"]["S"]
+    order = read_order(visit_id, order_id)
+    status = order["status"]["S"]
+    if status in FINISHED:
+        update_score(order)
     if step == "look" and status == "placed":
         send_step(visit_id, order_id, "reserve", delay=LOOK_SECONDS)
     if step == "reserve" and status == "reserved":

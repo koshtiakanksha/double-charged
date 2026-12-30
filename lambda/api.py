@@ -102,6 +102,14 @@ def get_menu():
     })
 
 
+def get_score():
+    row = db.get_item(TableName=TABLE, Key=order_flow.SCORE).get("Item", {})
+    return reply(200, {
+        name: int(row[name]["N"]) if name in row else 0
+        for name in ("orders", "double_charges", "sold_twice")
+    })
+
+
 def start_visit():
     if not under_daily_limit("visits#"):
         return reply(429, {"error": "The cafe is closed for today. Come back tomorrow."})
@@ -311,6 +319,7 @@ ROUTES = {
     "POST /runs": lambda event: start_run(),
     "GET /runs/{id}": lambda event: get_run(event["pathParameters"]["id"]),
     "GET /menu": lambda event: get_menu(),
+    "GET /score": lambda event: get_score(),
     "POST /visits": lambda event: start_visit(),
     "GET /visits/{id}": lambda event: show_visit(event["pathParameters"]["id"]),
     "POST /visits/{id}/table": lambda event: take_table(

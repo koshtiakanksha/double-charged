@@ -47,7 +47,8 @@ header{grid-column:1/-1}
 }
 h1,h2{font-family:Lora,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
 h1{font-size:clamp(30px,4.5vw,44px);padding:14px 0 4px;text-align:center}
-#tagline{margin:0 auto 12px;max-width:60ch;text-align:center;font-size:18px;line-height:1.35}
+#tagline{margin:0 auto 8px;max-width:90ch;text-align:center;font-size:18px;line-height:1.35}
+#score{width:fit-content;margin:0 auto 12px;padding:4px 14px;border-radius:12px;background:var(--mint);color:var(--green);text-align:center;font-size:15px}
 #scene{display:block;width:100%;height:auto;border-radius:16px 16px 0 0;background:#fff}
 #subtitle{margin:0;min-height:78px;padding:12px 20px;border-radius:0 0 16px 16px;background:var(--brown);color:#fff;font-size:20px;line-height:1.35;display:flex;align-items:center;justify-content:center;text-align:center}
 #subtitle b{color:var(--yellow)}
@@ -102,6 +103,7 @@ footer a{color:var(--yellow)}
 <header>
 <h1>Try to break my cafe</h1>
 <p id="tagline">A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it.</p>
+<p id="score" hidden></p>
 </header>
 <div id="stage">
 <svg id="scene" viewBox="0 0 800 520" role="group" aria-label="A small cafe with a till, a coffee machine and six tables"></svg>
@@ -441,6 +443,21 @@ async function call(path, body) {
   return reply;
 }
 
+// The Careful Cafe's score, counted by AWS from the saved rows. Not shown if it can't be read.
+async function showScore() {
+  if (document.hidden) return;
+  try {
+    const score = await call("/score");
+    const count = (number, one, many) => `${number.toLocaleString("en")} ${number === 1 ? one : many}`;
+    $("#score").textContent = "The Careful Cafe so far: " + [
+      count(score.orders, "order", "orders"),
+      count(score.double_charges, "double charge", "double charges"),
+      count(score.sold_twice, "item sold twice", "items sold twice"),
+    ].join(" · ");
+    $("#score").hidden = false;
+  } catch {}
+}
+
 // Ask for news until every order with these keys has left the given steps.
 async function waitUntilPast(steps, visitId, ...keys) {
   for (let tries = 0; tries < 50; tries++) {
@@ -761,6 +778,7 @@ async function story(menu) {
   say("", "Would the Careful Cafe do the same?", 0);
   await ask("Your bill", { go: `Now see ${CAFES.careful.name}` }, bills(results, order));
   results.careful = await play("careful", plan, false);
+  showScore();
   say("", "Same order, same problem, two cafes.", 0);
   await ask("What made the difference?", { again: "Play again" }, bills(results, order),
     paragraph(results.forgetful.lucky
@@ -784,6 +802,8 @@ async function start() {
 }
 
 start();
+showScore();
+setInterval(showScore, 30000);
 </script>
 </body>
 </html>

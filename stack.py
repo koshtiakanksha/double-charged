@@ -57,6 +57,8 @@ class DoubleChargedStack(Stack):
                 sources.SqsEventSource(queues[lane], batch_size=1, max_concurrency=2)
             )
             table.grant(worker, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem")
+            if lane == "safe":  # reads a whole visit, to count the score
+                table.grant(worker, "dynamodb:Query")
             queues[lane].grant_send_messages(worker)
 
         api_fn = function("api", "api.handler", {
@@ -110,6 +112,7 @@ class DoubleChargedStack(Stack):
         api.add_routes(path="/runs", methods=[apigw.HttpMethod.POST], integration=integration)
         api.add_routes(path="/runs/{id}", methods=[apigw.HttpMethod.GET], integration=integration)
         api.add_routes(path="/menu", methods=[apigw.HttpMethod.GET], integration=integration)
+        api.add_routes(path="/score", methods=[apigw.HttpMethod.GET], integration=integration)
         api.add_routes(path="/visits", methods=[apigw.HttpMethod.POST], integration=integration)
         api.add_routes(path="/visits/{id}", methods=[apigw.HttpMethod.GET], integration=integration)
         api.add_routes(path="/visits/{id}/table", methods=[apigw.HttpMethod.POST], integration=integration)
