@@ -22,7 +22,8 @@ jobs:
 
   deploy:
     needs: test # only after every test has passed
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Off until I turn it on with: gh variable set AUTO_DEPLOY --body true
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AUTO_DEPLOY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

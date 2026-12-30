@@ -4,7 +4,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 `[x]` = done, `[ ]` = to do. **(me)** = I do this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** Steps 2 to 5 are built and tested on my computer. Waiting for me to look at them, create the AWS role, and say yes to the push.
+**Now:** I deploy Steps 2 to 4 myself and try them on real AWS. Automatic deploys are ready, but turned off.
 
 ## Decisions I made
 
@@ -33,32 +33,32 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 ## Step 2: Someone else wants the last croissant
 
-- [ ] Write the tests first: 1 croissant, 2 customers. Forgetful charges both, Careful charges 1
-- [ ] Start this story with only 1 croissant, and send both orders at the same time
-- [ ] Forgetful: look at the shelf, pause, then charge without looking again
-- [ ] Careful: look, pause for the same time, then take the croissant only if it is still there. Charge after that
-- [ ] Test repeated messages: Careful never charges the other customer, and its stock never goes below 0
-- [ ] Add the choice, a second customer and the sold out message to the page
+- [x] Write the tests first: 1 croissant, 2 customers. Forgetful charges both, Careful charges 1
+- [x] Start this story with only 1 croissant, and send both orders at the same time
+- [x] Forgetful: look at the shelf, pause, then charge without looking again
+- [x] Careful: look, pause for the same time, then take the croissant only if it is still there. Charge after that
+- [x] Test repeated messages: Careful never charges the other customer, and its stock never goes below 0
+- [x] Add the choice, a second customer and the sold out message to the page
 - [ ] **(me)** Deploy, then try it on real AWS
 
 **Done when:** on AWS, Forgetful sells 1 croissant to both, and Careful sells it once and never charges the other customer.
 
 ## Step 3: Make it easier to understand
 
-- [ ] Under the title, add: "A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it."
-- [ ] Always start at the Forgetful Cafe, so visitors have one less choice to make
-- [ ] Top of the README: that same line, a space for a GIF, the live link and one small diagram
-- [ ] Put everything else in the README in collapsible sections
+- [x] Under the title, add: "A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it."
+- [x] Always start at the Forgetful Cafe, so visitors have one less choice to make
+- [x] Top of the README: that same line, a space for a GIF, the live link and one small diagram
+- [x] Put everything else in the README in collapsible sections
 - [ ] **(me)** Record the GIF
 
 **Done when:** a friend understands the idea without my help.
 
 ## Step 4: Small live scoreboard
 
-- [ ] Count only the Careful Cafe: orders, double charges, and items sold twice
-- [ ] Count from the saved rows, never from numbers the browser sends
-- [ ] Count each order only once, even if its message arrives twice
-- [ ] Show it on the page, and don't ask the server too often
+- [x] Count only the Careful Cafe: orders, double charges, and items sold twice
+- [x] Count from the saved rows, never from numbers the browser sends
+- [x] Count each order only once, even if its message arrives twice
+- [x] Show it on the page, and don't ask the server too often
 - [ ] **(me)** Deploy, then compare it with the rows in DynamoDB
 
 **Done when:** the score matches the saved rows. If a mistake ever shows up, I have found a real bug.

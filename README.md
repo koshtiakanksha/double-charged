@@ -82,7 +82,7 @@ You need an AWS account and the AWS CLI, signed in with a default region set. Th
 2. In `web/index.html` and `web/double-tap.html`, replace the `API` address with the `ApiUrl` that the deploy printed.
 3. Deploy again, then open the `SiteUrl`.
 
-**Automatic deploys (optional).** [GitHub Actions](.github/workflows/deploy.yml) runs the tests on every push, then deploys `main`. No AWS keys are stored: GitHub gets a short sign-in from AWS each time.
+**Automatic deploys (optional).** [GitHub Actions](.github/workflows/deploy.yml) runs the tests on every push. Once you turn it on, it also deploys `main`. No AWS keys are stored: GitHub gets a short sign-in from AWS each time.
 
 1. In [`github-role.yaml`](github-role.yaml), put your own owner and repository, with their GitHub ID numbers. This shows the exact text to use:
 
@@ -92,6 +92,10 @@ You need an AWS account and the AWS CLI, signed in with a default region set. Th
 
        aws cloudformation deploy --template-file github-role.yaml --stack-name github-deploy --capabilities CAPABILITY_IAM
        aws cloudformation describe-stacks --stack-name github-deploy --query "Stacks[0].Outputs[0].OutputValue" --output text | gh secret set AWS_ROLE_ARN
+
+3. Turn it on. To turn it off again, use `false`:
+
+       gh variable set AUTO_DEPLOY --body true
 
 To remove everything the demo created, run `npx aws-cdk@2 destroy`. If you made the GitHub role, also run `aws cloudformation delete-stack --stack-name github-deploy`.
 

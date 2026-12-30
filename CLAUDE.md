@@ -11,7 +11,7 @@ An AWS demo that shows what happens when the same order arrives twice. The `naiv
 
 ## Ask me first
 
-Never run `cdk deploy`, `cdk destroy`, `cdk bootstrap`, or any other command that changes AWS without asking me first. A push to `main` also deploys to AWS (GitHub Actions), so ask before every push. This includes AWS CLI commands and Python scripts that create, update or delete things in AWS.
+Never run `cdk deploy`, `cdk destroy`, `cdk bootstrap`, or any other command that changes AWS without asking me first. If the GitHub variable `AUTO_DEPLOY` is `true`, a push to `main` also deploys to AWS, so ask before every push. This includes AWS CLI commands and Python scripts that create, update or delete things in AWS.
 
 ## Commands
 
@@ -30,6 +30,6 @@ The tests use a fake AWS (moto), so they are safe to run and cost nothing.
 - `lambda/worker.py`: the `naive` and `safe` order handlers
 - `web/index.html`: the animated cafe page
 - `web/double-tap.html`: the first experiment
-- `.github/workflows/deploy.yml`: runs the tests on every push, then deploys `main`
+- `.github/workflows/deploy.yml`: runs the tests on every push, and deploys `main` if `AUTO_DEPLOY` is on
 - `github-role.yaml`: the AWS role GitHub uses to deploy
 - `tests/`: the tests
