@@ -4,7 +4,7 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
 
 `[x]` = done, `[ ]` = to do. **(me)** = I run this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** ready to start Stage 1, waiting for my go-ahead.
+**Now:** Stage 1 is done. Next is Stage 2, starting with the list of routes.
 
 ## Decisions I made
 
@@ -50,10 +50,10 @@ A virtual cafe where visitors try to make my AWS system charge them twice, or se
 
 ## Stage 1: Menu and prices
 
-- [ ] Put the menu, options and cup names in one Python file
-- [ ] Write a function that works out the price from item and option names
-- [ ] Test wrong items, wrong options and a fake price sent by the browser
-- [ ] Add `GET /menu`, so the page shows the same prices the server uses
+- [x] Put the menu, options and cup names in one Python file
+- [x] Write a function that works out the price from item and option names
+- [x] Test wrong items, wrong options and a fake price sent by the browser
+- [x] Add `GET /menu`, so the page shows the same prices the server uses
 
 **What I will learn:** why a server never trusts the browser.
 **How I know it works:** a test sends a price of $0 and is still charged the real price.

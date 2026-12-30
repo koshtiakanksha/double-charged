@@ -6,6 +6,8 @@ import uuid
 import boto3
 from botocore.exceptions import ClientError
 
+import menu
+
 db = boto3.client("dynamodb")
 sqs = boto3.client("sqs")
 TABLE = os.environ["TABLE"]
@@ -76,7 +78,17 @@ def get_run(run_id):
     return reply(200, result)
 
 
+def get_menu():
+    return reply(200, {
+        "items": menu.ITEMS,
+        "options": menu.OPTIONS,
+        "cup_names": menu.CUP_NAMES,
+    })
+
+
 def handler(event, context):
     if event["routeKey"] == "POST /runs":
         return start_run()
+    if event["routeKey"] == "GET /menu":
+        return get_menu()
     return get_run(event["pathParameters"]["id"])

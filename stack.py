@@ -105,5 +105,6 @@ class DoubleChargedStack(Stack):
         integration = HttpLambdaIntegration("ApiIntegration", api_fn)
         api.add_routes(path="/runs", methods=[apigw.HttpMethod.POST], integration=integration)
         api.add_routes(path="/runs/{id}", methods=[apigw.HttpMethod.GET], integration=integration)
+        api.add_routes(path="/menu", methods=[apigw.HttpMethod.GET], integration=integration)
         CfnOutput(self, "ApiUrl", value=stage.url)
         CfnOutput(self, "SiteUrl", value=site_url)

@@ -63,3 +63,14 @@ def test_daily_limit(shop):
     api, _ = shop
     codes = [api.handler({"routeKey": "POST /runs"}, None)["statusCode"] for _ in range(3)]
     assert codes == [202, 202, 429]
+
+
+def test_menu_shows_the_prices_the_server_uses(shop):
+    api, _ = shop
+    response = api.handler({"routeKey": "GET /menu"}, None)
+    assert response["statusCode"] == 200
+    assert json.loads(response["body"]) == {
+        "items": api.menu.ITEMS,
+        "options": api.menu.OPTIONS,
+        "cup_names": api.menu.CUP_NAMES,
+    }

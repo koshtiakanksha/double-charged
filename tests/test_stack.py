@@ -47,3 +47,10 @@ def test_only_the_site_can_call_the_api_from_a_browser(template):
 
 def test_no_web_firewall(template):
     template.resource_count_is("AWS::WAFv2::WebACL", 0)
+
+
+def test_api_routes(template):
+    routes = template.find_resources("AWS::ApiGatewayV2::Route").values()
+    assert {route["Properties"]["RouteKey"] for route in routes} == {
+        "POST /runs", "GET /runs/{id}", "GET /menu",
+    }
