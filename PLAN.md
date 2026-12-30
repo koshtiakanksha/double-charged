@@ -4,7 +4,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 `[x]` = done, `[ ]` = to do. **(me)** = I do this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** Step 1. Five steps left, then the project is finished.
+**Now:** Step 2. Four steps left, then the project is finished.
 
 ## Decisions I made
 
@@ -25,9 +25,9 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 ## Step 1: Behind the scenes on AWS
 
-- [ ] Finish the panel: each AWS service lights up and says what it did, with the real rows from DynamoDB
-- [ ] Test it in both cafes, on laptop and phone sizes
-- [ ] **(me)** Look at it, then say yes to the push
+- [x] Finish the panel: each AWS service lights up and says what it did, with the real rows from DynamoDB
+- [x] Test it in both cafes, on laptop and phone sizes
+- [x] **(me)** Look at it, then say yes to the push
 
 **Done when:** I can point at each box and say what that service did.
 

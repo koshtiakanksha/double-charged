@@ -15,6 +15,36 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--brown);font:17px/1.5 Figtree,sans-serif}
 .wrap{width:min(100% - 24px,900px,84vh);min-width:min(100% - 24px,560px);margin:0 auto}
+#cloud{padding:16px 18px;border-radius:16px;background:#fff;margin-bottom:28px}
+#cloud h2{font-size:23px;margin-bottom:2px}
+#cloud>p{margin:0 0 12px;font-size:15px}
+#cloud ol{list-style:none;margin:0;padding:0}
+#cloud li{position:relative;padding:8px 12px;border:2px solid var(--line);border-radius:12px;transition:background .3s,border-color .3s}
+#cloud li+li{margin-top:16px}
+#cloud li+li::before{content:"↓";position:absolute;top:-21px;left:50%;font-weight:700;line-height:20px}
+#cloud li.on{background:#FBE6B0;border-color:#8A6420}
+#cloud li b{display:block;line-height:1.3}
+#cloud li b i{font-style:normal}
+#cloud li b small{font-weight:400;font-size:14px}
+#cloud li span{display:block;font-size:15px;line-height:1.35;min-height:20px}
+#rows{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+#rows td{padding:3px 6px;border-top:1px solid var(--line);text-align:left}
+#rows td:last-child{text-align:right}
+#rows .bad{color:var(--red);font-weight:700}
+#rows .good{color:var(--green);font-weight:700}
+@media (max-width:999px){
+#panel:empty{min-height:0;padding:0 0 12px}
+#cloud{padding:12px 14px}
+#cloud>p{display:none}
+#cloud h2{font-size:20px;margin-bottom:8px}
+#cloud li{padding:5px 10px}
+}
+@media (min-width:1000px){
+.wrap{width:min(100% - 40px,1240px);display:grid;grid-template-columns:minmax(0,min(860px,84vh)) minmax(300px,360px);grid-template-rows:auto auto 1fr;column-gap:24px;justify-content:center;align-items:start}
+h1{grid-column:1/-1}
+#stage,#panel{grid-column:1}
+#cloud{grid-column:2;grid-row:2/4}
+}
 h1,h2{font-family:Lora,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
 h1{font-size:clamp(30px,4.5vw,44px);padding:18px 0 10px;text-align:center}
 #scene{display:block;width:100%;height:auto;border-radius:16px 16px 0 0;background:#fff}
@@ -69,9 +99,22 @@ footer a{color:var(--yellow)}
 <body>
 <div class="wrap">
 <h1>Try to break my cafe</h1>
+<div id="stage">
 <svg id="scene" viewBox="0 0 800 520" role="group" aria-label="A small cafe with a till, a coffee machine and six tables"></svg>
 <p id="subtitle" role="status"><span>Opening the cafe...</span></p>
+</div>
 <main id="panel"></main>
+<section id="cloud" aria-labelledby="cloud-title">
+<h2 id="cloud-title">Behind the scenes on AWS</h2>
+<p>Each box is a real AWS service. It lights up when we show its part.</p>
+<ol>
+<li data-service="gateway"><b>API Gateway <small>the front door</small></b><span></span></li>
+<li data-service="api"><b>Lambda: api <small>writes the order down</small></b><span></span></li>
+<li data-service="queue"><b>SQS <small>the line of order slips</small></b><span></span></li>
+<li data-service="worker"><b>Lambda: <i id="worker-name">worker</i> <small>charges and makes it</small></b><span></span></li>
+<li data-service="db"><b>DynamoDB <small>the notebook</small></b><span></span><table id="rows" aria-label="Rows saved in DynamoDB"></table></li>
+</ol>
+</section>
 </div>
 <footer>No real money. Every order runs on AWS, and the amounts come from what it saved. <a href="/double-tap.html">My first experiment</a> · <a href="https://github.com/koshtiakanksha/double-charged">Code on GitHub</a></footer>
 
@@ -213,6 +256,46 @@ async function say(who, text, ms = 2300) {
   $("#subtitle").replaceChildren(line);
   await wait(ms);
   if (speaker) $("#" + speaker).classList.remove("talking");
+}
+
+// ---------- What AWS is doing ----------
+
+// Lights up one service and says what it did. Only called after AWS has answered.
+async function cloud(service, text, ms = 1500) {
+  document.querySelectorAll("#cloud li").forEach((li) => li.classList.toggle("on", li.dataset.service === service));
+  if (service) $(`[data-service="${service}"] span`).textContent = text;
+  await wait(ms);
+}
+
+function clearCloud(cafe) {
+  cloud(null, "", 0);
+  document.querySelectorAll("#cloud li span").forEach((span) => { span.textContent = ""; });
+  $("#rows").replaceChildren();
+  $("#worker-name").textContent = { forgetful: "naive", careful: "safe" }[cafe] || "worker";
+}
+
+const short = (id) => id.slice(0, 4);
+const countRows = (orders, field, price) => Math.round(sum(orders, field) / price);
+
+// Shows the real rows that this order left in DynamoDB. Extra charges are red.
+function showRows(orders, price) {
+  const rows = [];
+  let charges = 0;
+  for (const order of orders) {
+    const id = short(order.order_id);
+    rows.push(["ORDER " + id, order.status.replace("_", " "), ""]);
+    for (let i = 0; i < countRows([order], "charged", price); i++) {
+      charges++;
+      rows.push(charges > 1 ? ["EXTRA CHARGE " + id, "$" + price, "bad"] : ["CHARGE " + id, "$" + price, ""]);
+    }
+    for (let i = 0; i < countRows([order], "refunded", price); i++) rows.push(["REFUND " + id, "$" + price, "good"]);
+  }
+  $("#rows").replaceChildren(...rows.map(([name, value, className]) => {
+    const line = document.createElement("tr");
+    line.className = className;
+    for (const text of [name, value]) line.insertCell().textContent = text;
+    return line;
+  }));
 }
 
 // ---------- Questions under the scene ----------
@@ -363,7 +446,18 @@ async function serve(cafe, plan, firstTime) {
     table, item: order.item, options: order.options, cafe, key,
     surprise: trouble === "drop" ? "kitchen accident" : "none",
   });
+  // One tap on Pay: send it, then show the path it took.
+  const tap = async (number) => {
+    const saved = await pay();
+    const id = short(saved.order_id);
+    await cloud("gateway", `Tap ${number} came in, with payment key ${short(key)}`);
+    if (number === 1) await cloud("api", `Saved a new order, ${id}`);
+    else if (careful) await cloud("api", `Key ${short(key)} is already in the notebook, so this is still order ${id}`, 3000);
+    else await cloud("api", `Did not check the key. Saved another new order, ${id}`, 3000);
+    await cloud("queue", number === 1 ? "1 order slip added" : "A second order slip added");
+  };
 
+  clearCloud(cafe);
   if (!firstTime) {
     enterCafe(cafe);
     say("", `Same order, same table, but now in ${CAFES[cafe].name}.`, 0);
@@ -374,17 +468,24 @@ async function serve(cafe, plan, firstTime) {
   else await wait(2000);
 
   $("#till").textContent = "...";
-  await pay();
+  say("", "Your payment is on its way to AWS...", 0);
+  await tap(1);
   if (trouble === "twice") {
     await say("You", "The payment page froze. Did it work?", firstTime ? 1500 : 2000);
     if (firstTime) await ask("Nothing is happening...", { again: "Tap Pay again" });
     else await say("You", "I'll tap Pay again.", 1500);
-    await pay();
+    say("", "The second tap is on its way to AWS too. What will happen?", 0);
+    await tap(2);
   }
 
   // Every coin that flies here is a charge that AWS really saved.
   const paid = await waitUntilPast(["placed", "reserved"], visitId, key);
-  const charges = Math.round(sum(paid, "charged") / order.price);
+  const charges = countRows(paid, "charged", order.price);
+  await cloud("worker", !charges ? "Nothing left on the shelf, so it did not charge you"
+    : careful ? `Set 1 ${order.item} aside for you, then charged you once`
+    : "Charged for every slip, without checking anything", 2200);
+  showRows(paid, order.price);
+  cloud("db", `${charges} ${charges === 1 ? "charge" : "charges"} saved`, 0);
   for (let i = 1; i <= charges; i++) {
     if (i > 1) say("Cashier", `Another order! $${order.price} more, please.`, 0);
     await moveMoney(overHead("customer"), [497, 200], order.price);
@@ -404,6 +505,7 @@ async function serve(cafe, plan, firstTime) {
   $("#customer").classList.add("sitting");
 
   say("Barista", `One ${order.item}, coming up!`, 0);
+  cloud("queue", "Holds the next slip for 5 seconds, while the barista works", 0);
   $("#barista").classList.add("brewing");
   $("#machine").classList.add("brewing-now");
   const [orders] = await Promise.all([drinkIsReady, wait(2500)]);
@@ -412,7 +514,12 @@ async function serve(cafe, plan, firstTime) {
 
   const made = orders.filter((o) => o.status === "made");
   const broken = orders.filter((o) => ["dropped", "refunded"].includes(o.status));
-  const result = { charged: sum(orders, "charged"), refunded: sum(orders, "refunded"), got: made.length };
+  if (made.length || broken.length) await cloud("worker", !broken.length ? "Marked the order as made"
+    : careful ? "Something broke after you paid, so it saved 1 refund"
+    : "Something broke after you paid. It did nothing about your money", 2200);
+  showRows(orders, order.price);
+  cloud("db", broken.length && !careful ? "A charge, but no refund" : "The final rows for this order", 0);
+  const result = { orders: orders.length, charged: sum(orders, "charged"), refunded: sum(orders, "refunded"), got: made.length };
 
   if (made.length || broken.length) {
     $("#barista").classList.add("carrying");
@@ -471,7 +578,13 @@ function bill(cafe, result, order) {
   const amount = document.createElement("strong");
   amount.textContent = "$" + paid;
   const got = result.got ? `for ${result.got === 1 ? "one" : result.got} ${order.item}${result.got > 1 ? " orders" : ""}` : "for nothing";
-  element.append(CAFES[cafe].name, amount, paid || result.got ? got : `$${result.charged} charged, $${result.refunded} refunded`);
+  const rows = (count, name) => `${count} ${name}${count === 1 ? "" : "s"}`;
+  const proof = document.createElement("small");
+  proof.style.display = "block";
+  proof.textContent = "In DynamoDB: " + [
+    rows(result.orders, "order"), rows(result.charged / order.price, "charge"), rows(result.refunded / order.price, "refund"),
+  ].join(", ");
+  element.append(CAFES[cafe].name, amount, paid || result.got ? got : `$${result.charged} charged, $${result.refunded} refunded`, proof);
   return element;
 }
 
@@ -486,6 +599,7 @@ function bills(results, order) {
 
 async function story(menu) {
   enterCafe("careful");
+  clearCloud();
   $("#sign-text").textContent = "Two cafes, one order";
   say("", "Order something, break something, and see where your money goes.", 0);
   const trouble = await ask("What should go wrong?", Object.fromEntries(
@@ -525,6 +639,7 @@ async function start() {
       menu = menu || await call("/menu");
       await story(menu);
     } catch (error) {
+      cloud(null, "", 0);
       say("", error.message, 0);
       await ask("Something went wrong, and not on purpose", { again: "Start again" });
     }
