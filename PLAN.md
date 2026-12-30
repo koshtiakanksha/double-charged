@@ -1,119 +1,176 @@
-# Project plan
+# Plan: Try to break my cafe
 
-We work on one step at a time. A step is ticked only after I confirm it.
+A virtual cafe where visitors try to make my AWS system charge them twice, or sell the same thing twice.
 
-`[x]` = done, `[ ]` = to do. **(me)** = I run this myself; Claude is blocked from it.
+`[x]` = done, `[ ]` = to do. **(me)** = I run this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** Stage 6, confirm the setup steps work. Then Stage 7, agree on the croissant design.
+**Now:** ready to start Stage 1, waiting for my go-ahead.
 
-## Stage 1: Setup
+## Decisions I made
 
-- [x] Create the Python environment (`.venv`) and install the packages
-- [x] Run the tests on my Mac
-- [x] Add `CLAUDE.md` with the project rules
-- [x] Put the project on GitHub
-- [x] Block Claude from running `cdk deploy`, `cdk destroy` and `cdk bootstrap`
+1. **Private cafe, shared scoreboard.** Each visit gets its own 6 tables and stock, so visitors can't spoil it for each other.
+2. **500 visits a day,** with at most 10 orders or attacks each. After that, the cafe is closed until tomorrow.
+3. **SQS, Lambda and DynamoDB** run the order flow. Step Functions comes later.
+4. **Normal orders go to the Careful Cafe.** Attacks hit both cafes, shown side by side.
+5. **The same pause in both cafes.** Both look, wait the same time, then try to take the item. The only difference is the protection, so the comparison is fair. The page and README say the pause is there.
+6. **Menu:** coffee $5, latte $6, tea $4, hot chocolate $5, croissant $4, muffin $4. Size: small, or large +$1. Milk: whole, or oat +$1. Extra: none, or extra shot +$1. Food has no customizations.
+7. **The budget alert stays at $5 a month.**
+8. **The Careful Cafe reserves stock before it charges.** The steps are: placed, stock reserved, paid, made, picked up.
+   - **Sold out:** the customer is told, and is never charged.
+   - **Payment fails:** the stock is released, so someone else can buy it.
+   - **Something fails after payment:** the customer gets a refund.
 
-**What I will learn:** how a Python project is set up, and how tests can use a fake AWS.
+## Rules
 
-**How I know it worked:** the tests show `2 passed`, and the code is on GitHub.
+- The server sets every price. The browser sends only item and option names, never a price.
+- No logins, real payments or personal details. Visitors pick a cup name from a list, and the server rejects any other name.
+- Keep the daily limit and my current AWS services. Explain any new service before adding it.
+- Every attack has an automated test for both cafes.
+- The main scoreboard counts only the Careful Cafe. The Forgetful Cafe is shown separately.
+- The current page, API and README keep working until launch day.
 
-## Stage 2: Understand worker.py
+## Done
 
-- [x] Get a simple explanation of `lambda/worker.py`
-- [x] Answer interview question 1: why use one transaction?
-- [x] Answer interview question 2
-- [x] Answer interview question 3
-- [ ] Explain `naive` and `safe` in my own words, without looking
+- [x] **Setup:** Python, tests, GitHub, and Claude blocked from `cdk deploy`, `cdk destroy` and `cdk bootstrap`
+- [x] **Double tap experiment:** built, tested and running on AWS
+- [x] **AWS account:** MFA, budget alert, `aws login`, bootstrap and first deploy
+- [x] **Web page:** my cafe design on S3 and CloudFront
+- [x] **README:** text, diagram, screenshot, and setup steps tested on a fresh copy
+- [x] **Last croissant design** agreed. It is now attack 2.
+- [ ] Still open: explain `naive` and `safe` in my own words, without looking
 
-**What I will learn:** duplicate messages, idempotency, DynamoDB transactions, retries and dead-letter queues.
+## What I can reuse, and what has to change
 
-**How I know it worked:** I can explain why `naive` charges twice and `safe` charges once.
+- **Reuse as it is:** the DynamoDB table, both order queues, both dead-letter queues, S3, CloudFront, and the test setup.
+- **`lambda/worker.py`:** keep the coffee code. The "save a marker and the charge together" idea makes every new step safe to repeat, including reserving, releasing and refunding. Add a message type, so one worker can handle orders, croissants and tables. Messages without a type still mean the old coffee run.
+- **`lambda/api.py`:** keep the daily limit code, but count new visits separately from the old demo's runs, and add the limit of 10 per visit. Today, every request that isn't `POST /runs` is treated as "read a run", so it needs a proper list of routes first.
+- **`stack.py`:** add routes, and let the workers read and update rows, because today they can only add them. Let the browser send JSON, which the current CORS rule doesn't allow.
+- **`web/index.html`:** stays live. The new page is built at `/cafe/index.html` and becomes the main page at launch.
+- **Limits to watch:** when I checked, my account could run only 10 Lambda functions at once, and the API allows about 10 requests a second for everyone together. So "tap Pay many times" is capped at 8 taps.
 
-## Stage 3: Connect my Mac to AWS and deploy
+## Stage 1: Menu and prices
 
-- [x] Install the AWS command line tool (`aws`)
-- [x] Create or open my AWS account, and turn on MFA (a second sign-in check) for the root user
-- [x] Set a small AWS budget with an email alert
-- [x] Choose a region (`us-east-1`) and a safe way to sign in (`aws login`), not the root user's access keys
-- [x] Sign in, then run `aws sts get-caller-identity` to see which account I am using
-- [ ] Run `npx aws-cdk synth` to preview the AWS template without creating anything
-- [x] **(me)** Run `cdk bootstrap` through `npx` (one-time setup for my account and region)
-- [x] **(me)** Run `cdk deploy` through `npx`, and save the `ApiUrl` it prints
+- [ ] Put the menu, options and cup names in one Python file
+- [ ] Write a function that works out the price from item and option names
+- [ ] Test wrong items, wrong options and a fake price sent by the browser
+- [ ] Add `GET /menu`, so the page shows the same prices the server uses
 
-**What I will learn:** AWS accounts, sign-in, regions, cost alerts, and how CDK turns Python into AWS resources.
+**What I will learn:** why a server never trusts the browser.
+**How I know it works:** a test sends a price of $0 and is still charged the real price.
 
-**How I know it worked:** the `DoubleCharged` stack shows `CREATE_COMPLETE` in CloudFormation, and I have an `ApiUrl`.
+## Stage 2: Visit, table and order
 
-## Stage 4: Test on real AWS
+- [ ] Give `api.py` a proper list of routes, and check that the old demo still passes its tests
+- [ ] Start a visit: a private cafe with 6 tables, stock and a hard-to-guess visit ID
+- [ ] Take a free table, using a conditional write
+- [ ] Place an order, with the price saved by the server
 
-- [x] Start a run by sending `POST /runs` to my `ApiUrl`
-- [x] Read the result with `GET /runs/{id}`
-- [x] Find the charge rows in DynamoDB
-- [x] Read the worker logs in CloudWatch
-- [x] Check that both dead-letter queues are empty
+**What I will learn:** API design, and storing different kinds of data in one DynamoDB table.
+**How I know it works:** tests cover taking a table, a taken table, a full cafe, the daily limit and the limit of 10 per visit.
 
-**What I will learn:** how a request moves through API Gateway, Lambda, SQS and DynamoDB, and where to look when something breaks.
+## Stage 3: The order flow
 
-**How I know it worked:** `naive` shows 2 charges, and `safe` shows 1 charge and 1 ignored.
+- [ ] Move an order through placed, stock reserved, paid, made and picked up, one small step at a time
+- [ ] Reserve stock with a conditional write. If there is none, end the order as sold out, with no charge
+- [ ] Make each step safe to repeat, using the marker idea from `worker.py`
+- [ ] Use an SQS delay for the time the barista needs
+- [ ] If payment fails, release the stock once, and only once
+- [ ] If something fails after payment, refund once, and only once
+- [ ] Test sold out: no charge, no refund, and stock stays at 0
+- [ ] Test a failed payment: no charge, and the stock goes back up by exactly 1
+- [ ] Test a failure after payment: 1 charge and 1 refund
+- [ ] Test every step running twice, and a crash between any two steps
 
-## Stage 5: Publish the web page
+**What I will learn:** state machines, and reserving before charging, and undoing earlier steps when a later one fails (the "saga" pattern).
+**How I know it works:** every order ends in one of four ways: picked up and paid once, sold out and never charged, payment failed with the stock released, or refunded in full.
 
-- [x] Put my `ApiUrl` in `web/index.html`
-- [x] Test the page on my Mac
-- [x] Choose where to host it: AWS, with S3 (stores the page) and CloudFront (delivers it)
-- [x] Review the limits that protect my bill: 500 runs a day and 10 requests a second
-- [x] Add a private S3 bucket and CloudFront to `stack.py`, with a test
-- [x] **(me)** Deploy again, and save the web page link it prints
-- [x] Try the page on my phone
-- [x] Redesign the page so someone new understands it without knowing "naive" and "safe"
-- [x] **(me)** Deploy the new page and check it
-- [x] Design my own cafe page
-- [x] **(me)** Deploy the cafe page and check it on my Mac and phone
+## Stage 4: A simple page for a normal visit
 
-**What I will learn:** how to host a website with S3 and CloudFront, how a web page calls an API, what CORS is, and how to protect a public API from high costs.
+- [ ] Build `/cafe/index.html`: pick a table, order, pay with pretend money, watch, pick up
+- [ ] Show clear messages for sold out ("you were not charged"), payment failed and refunded
+- [ ] Test it with fake replies on desktop and phone widths
+- [ ] **(me)** Deploy, then complete one visit on real AWS
+- [ ] Check that the old page still works
 
-**How I know it worked:** a friend can open the link, make a guess and see the result.
+**What I will learn:** showing slow background work on a page, without asking the server too often.
+**How I know it works:** I can complete a visit on my phone.
 
-## Stage 6: README with a screenshot
+## Stage 5: Attack 1, tap Pay many times
 
-- [x] Explain the bug and the fix in simple English
-- [x] Add a small diagram of the AWS services
-- [x] Add a screenshot of the working page and a link to it
-- [ ] Follow the setup steps from the start to check that they work
+- [ ] Write the tests first: 8 taps charge 8 times in the Forgetful Cafe and once in the Careful Cafe
+- [ ] Test that 8 taps in the Careful Cafe reserve only 1 item
+- [ ] Give each order one payment key, and send the same key with every tap
+- [ ] Add the attack to the page, with both cafes side by side
 
-**What I will learn:** how to present a project to employers and other developers.
+**What I will learn:** idempotency keys, which real payment companies use.
+**How I know it works:** 8 real taps on AWS give 8 charges and 1 charge.
 
-**How I know it worked:** someone new understands the project in about one minute.
+## Stage 6: Attack 2, the last croissant
 
-## Stage 7: Last croissant experiment
+- [ ] Write the tests first: with 1 croissant and 2 customers, the Forgetful Cafe charges both and the Careful Cafe charges only 1
+- [ ] Forgetful: look at the stock, pause, then charge without checking again
+- [ ] Careful: look at the stock, pause for the same time, then reserve 1 only if at least 1 is still left, in one step. Charge only after that
+- [ ] Test that both cafes use the same pause
+- [ ] Test that the second customer is told it is sold out, with no charge and no refund, even if messages arrive twice
+- [ ] Add the attack to the page
 
-The idea: two customers buy the last croissant at the same moment. The naive shop sells it twice.
+**What I will learn:** race conditions, conditional writes, and why the order of steps matters.
+**How I know it works:** the Careful Cafe makes 1 charge and 0 refunds, tells the other customer it is sold out, and its stock never goes below 0.
 
-- [ ] Agree on the design before writing code
-- [ ] Write a test that shows the naive shop selling 2 croissants when it has 1
-- [ ] Build the safe version, which checks and lowers the stock in one step
-- [ ] Add it to the API and the web page
-- [ ] **(me)** Deploy, then test it on real AWS
+## Stage 7: Attack 3, the last table
 
-**What I will learn:** race conditions and DynamoDB conditional writes.
+- [ ] Write the tests first: 2 people and 1 free table gives 2 winners in the Forgetful Cafe and 1 in the Careful Cafe
+- [ ] Reuse the croissant code where it fits, with the same pause in both cafes
+- [ ] Show the person who missed out a clear message
+- [ ] Add the attack to the page
 
-**How I know it worked:** the naive shop sells 2, the safe shop sells 1, and the safe stock never goes below 0.
+**What I will learn:** how booking systems avoid selling the same seat twice.
+**How I know it works:** only one name is ever saved on the table in the Careful Cafe.
 
-## Stage 8: Payment crash experiment
+## Stage 8: Live scoreboard
 
-The idea: the payment goes through, but the code crashes before saving it. The retry charges the customer again.
+- [ ] Main scoreboard: attempts, double charges and items sold twice, for the Careful Cafe only
+- [ ] A separate, smaller count for the Forgetful Cafe, clearly labelled
+- [ ] Count an item as sold only when it is paid for. Released stock and refunded orders don't count as sold twice
+- [ ] Count from the rows saved in DynamoDB, never from numbers sent by the browser
+- [ ] Count each attack only once, even if its message arrives twice
+- [ ] Show the scoreboard on the page, refreshed every 15 seconds
 
-- [ ] Agree on the design before writing code, using a fake payment service (no real money)
-- [ ] Write a test that crashes after the payment, then retries
-- [ ] Build the safe version, which sends the same idempotency key on every try
-- [ ] Add it to the API and the web page
-- [ ] **(me)** Deploy, then test it on real AWS
+**What I will learn:** safe counters, and why a scoreboard needs protection too.
+**How I know it works:** the scoreboard matches the saved rows. If the main scoreboard ever shows a double charge or an item sold twice, I have found a real bug.
 
-**What I will learn:** partial failures, safe retries, and why a database transaction cannot undo a payment made by another service.
+## Stage 9: Make it feel real, then launch
 
-**How I know it worked:** after a crash and a retry, the naive shop charges twice and the safe shop charges once.
+- [ ] Add the room, tables, barista steps and cup names in my cafe style
+- [ ] Check keyboard use, screen readers, reduced motion and phones
+- [ ] **(me)** Deploy, then run all 3 attacks on real AWS
+- [ ] Check the logs, the dead-letter queues and the first week's cost
+- [ ] Make it the main page, then update the README, diagram and screenshot
+- [ ] Ask 3 friends to try to break it
+
+**What I will learn:** launching safely and checking a live system.
+**How I know it works:** a friend finishes a visit and an attack without my help, and can say what went wrong in the Forgetful Cafe.
+
+## Estimated AWS cost
+
+- **100 visits a day: under $1 a month.**
+- **500 visits a day (my limit): about $2 to $3 a month.**
+- **1,000 visits a day: also about $2 to $3 a month,** because only the first 500 get in. Letting all 1,000 in would cost about $4 to $6.
+- **A very busy month:** if all 500 daily visitors used all 10 tries, it could reach about $6 to $9. My $5 alert would email me, but it doesn't stop spending.
+- **What I assumed per visit:** 1 order and 2 or 3 attacks, about 50 API requests, 70 Lambda runs, 80 database writes, 100 database reads and 20 queue messages.
+- **Even with no visitors,** Lambda keeps checking the queues. That uses roughly half to all of SQS's 1 million free requests a month, so I won't add more queues without a reason.
+- **What the limits don't cover:** someone could still call the API directly to read data, up to about 10 requests a second.
+- These are estimates, before tax and any free credits. I check the real cost after the first week. Asking the server for updates less often is the easiest way to lower it.
+
+## Later
+
+- Try AWS Step Functions for the order flow
+- Card machine crash (my old "payment crash" experiment)
+- Lunch rush
+- Unreadable order
+- Control room
+- Wall of fame
 
 ## When I am finished
 
-If I no longer need the demo online, I run `cdk destroy` myself through `npx`, so that it stops costing money. This is not a numbered step because I may want to keep the demo running.
+If I no longer need the cafe online, I run `cdk destroy` myself through `npx`. This also deletes the scoreboard.
