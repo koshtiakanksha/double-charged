@@ -4,7 +4,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 `[x]` = done, `[ ]` = to do. **(me)** = I do this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** Step 2. Four steps left, then the project is finished.
+**Now:** Steps 2 to 5 are built and tested on my computer. Waiting for me to look at them, create the AWS role, and say yes to the push.
 
 ## Decisions I made
 
@@ -100,4 +100,4 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 ## If I no longer need it
 
-I run `npx aws-cdk@2 destroy` myself. This also deletes the saved orders and the scoreboard.
+I run `npx aws-cdk@2 destroy` myself, and delete the `github-deploy` stack. This also deletes the saved orders and the scoreboard.

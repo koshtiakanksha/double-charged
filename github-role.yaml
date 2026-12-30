@@ -1,0 +1,40 @@
+# Lets GitHub Actions deploy this project without any stored AWS keys.
+# I run this once, myself. The steps are in the README.
+Description: Sign-in for GitHub Actions, only from the main branch of double-charged
+
+Resources:
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHub }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # The numbers are the GitHub IDs of the owner and the repository, so a
+                # copy with the same name can't sign in.
+                token.actions.githubusercontent.com:sub: repo:koshtiakanksha@97248384/double-charged@1516158448:ref:refs/heads/main
+      Policies:
+        # GitHub can only use the roles that "cdk bootstrap" made for deploying.
+        - PolicyName: UseTheCdkRoles
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-*-${AWS::AccountId}-${AWS::Region}
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt DeployRole.Arn
