@@ -9,6 +9,7 @@ from botocore.exceptions import ClientError
 
 import menu
 import order_flow
+import robot_rules
 from order_flow import visit_row
 
 db = boto3.client("dynamodb")
@@ -37,7 +38,7 @@ def read_body(event):
     return body if isinstance(body, dict) else {}
 
 
-def under_daily_limit(counter=""):
+def under_daily_limit(counter="", most=None):
     """Count one more for today. Each counter name has its own limit."""
     try:
         db.update_item(
@@ -48,7 +49,7 @@ def under_daily_limit(counter=""):
             ExpressionAttributeNames={"#t": "ttl"},
             ExpressionAttributeValues={
                 ":one": {"N": "1"},
-                ":max": {"N": DAILY_LIMIT},
+                ":max": {"N": most or DAILY_LIMIT},
                 ":ttl": {"N": str(int(time.time()) + 172800)},
             },
         )
@@ -103,18 +104,63 @@ def get_menu():
 
 
 def get_score():
-    row = db.get_item(TableName=TABLE, Key=order_flow.SCORE).get("Item", {})
+    def numbers(key, *names):
+        row = db.get_item(TableName=TABLE, Key=key).get("Item", {})
+        return {name: int(row[name]["N"]) if name in row else 0 for name in names}
+
     return reply(200, {
-        name: int(row[name]["N"]) if name in row else 0
-        for name in ("orders", "double_charges", "sold_twice")
+        **numbers(order_flow.SCORE, "orders", "double_charges", "sold_twice"),
+        "robot": numbers(order_flow.ROBOT_SCORE, "tries", "mistakes"),
     })
 
 
 def start_visit():
     if not under_daily_limit("visits#"):
         return reply(429, {"error": "The cafe is closed for today. Come back tomorrow."})
+    return open_visit()
+
+
+def start_robot_visit(event):
+    if not robot_rules.is_my_robot(event):
+        return reply(403, {"error": "Only my test robot can do this."})
+    if robot_rules.is_over():
+        return reply(429, {"error": "The robot's test is over."})
+    if not under_daily_limit("robot#", robot_rules.VISITS_A_DAY):
+        return reply(429, {"error": "The robot has used all its visits for today."})
+    return open_visit(robot={"BOOL": True})  # keeps its orders out of the visitors' score
+
+
+def save_robot_result(event):
+    """Count one finished robot visit, and whether My Cafe made a mistake in it."""
+    if not robot_rules.is_my_robot(event):
+        return reply(403, {"error": "Only my test robot can do this."})
+    mistake = read_body(event).get("mistake")
+    if type(mistake) is not bool:
+        return reply(400, {"error": "Say if there was a mistake: true or false."})
+    # Marking the visit and counting it are saved together, so it can't count twice.
+    refused = order_flow.save_together(
+        {"Update": {
+            "TableName": TABLE,
+            "Key": {"pk": {"S": f"VISIT#{event['pathParameters']['id']}"}, "sk": {"S": "VISIT"}},
+            "UpdateExpression": "SET reported = :yes",
+            "ConditionExpression": "attribute_exists(robot) AND attribute_not_exists(reported)",
+            "ExpressionAttributeValues": {":yes": {"BOOL": True}},
+        }},
+        {"Update": {
+            "TableName": TABLE,
+            "Key": order_flow.ROBOT_SCORE,
+            "UpdateExpression": "ADD tries :one, mistakes :mistake",
+            "ExpressionAttributeValues": {":one": {"N": "1"}, ":mistake": {"N": str(int(mistake))}},
+        }},
+    )
+    if refused:
+        return reply(409, {"error": "This is not a robot visit, or it was already counted."})
+    return reply(200, {"counted": True})
+
+
+def open_visit(**more):
     visit_id = str(uuid.uuid4())  # random, so nobody can guess another visitor's cafe
-    rows = [visit_row(visit_id, "VISIT", tries={"N": "0"})]
+    rows = [visit_row(visit_id, "VISIT", tries={"N": "0"}, **more)]
     for item, amount in menu.STOCK.items():
         rows.append(visit_row(visit_id, f"STOCK#{item}", left={"N": str(amount)}))
     # All rows are saved together, so a visit can never start half-built.
@@ -328,6 +374,8 @@ ROUTES = {
         event["pathParameters"]["id"], read_body(event)),
     "POST /visits/{id}/orders/{order_id}/pickup": lambda event: pick_up(
         event["pathParameters"]["id"], event["pathParameters"]["order_id"]),
+    "POST /robot/visits": start_robot_visit,
+    "POST /robot/visits/{id}/result": save_robot_result,
 }
 
 

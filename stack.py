@@ -11,7 +11,10 @@ from aws_cdk import (
     aws_s3_deployment as s3deploy,
     aws_sqs as sqs,
 )
+from aws_cdk.aws_apigatewayv2_authorizers import HttpJwtAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
+
+import robot
 
 
 class DoubleChargedStack(Stack):
@@ -121,5 +124,16 @@ class DoubleChargedStack(Stack):
             path="/visits/{id}/orders/{order_id}/pickup",
             methods=[apigw.HttpMethod.POST], integration=integration,
         )
+        # Only for my test robot. API Gateway checks that GitHub signed its pass, and
+        # lambda/robot_rules.py checks that the pass is from my repository.
+        github_pass = HttpJwtAuthorizer(
+            "GitHubPass", "https://token.actions.githubusercontent.com",
+            jwt_audience=[robot.AUDIENCE],
+        )
+        for path in ("/robot/visits", "/robot/visits/{id}/result"):
+            api.add_routes(
+                path=path, methods=[apigw.HttpMethod.POST],
+                integration=integration, authorizer=github_pass,
+            )
         CfnOutput(self, "ApiUrl", value=stage.url)
         CfnOutput(self, "SiteUrl", value=site_url)

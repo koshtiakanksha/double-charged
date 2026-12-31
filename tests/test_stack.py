@@ -55,4 +55,20 @@ def test_api_routes(template):
         "POST /runs", "GET /runs/{id}", "GET /menu", "GET /score",
         "POST /visits", "GET /visits/{id}", "POST /visits/{id}/table",
         "POST /visits/{id}/orders", "POST /visits/{id}/orders/{order_id}/pickup",
+        "POST /robot/visits", "POST /robot/visits/{id}/result",
     }
+
+
+def test_only_the_robot_addresses_need_a_pass_from_github(template):
+    routes = template.find_resources("AWS::ApiGatewayV2::Route").values()
+    assert {route["Properties"]["RouteKey"] for route in routes
+            if route["Properties"].get("AuthorizationType") == "JWT"} == {
+        "POST /robot/visits", "POST /robot/visits/{id}/result",
+    }
+    template.has_resource_properties("AWS::ApiGatewayV2::Authorizer", {
+        "AuthorizerType": "JWT",
+        "JwtConfiguration": {
+            "Issuer": "https://token.actions.githubusercontent.com",
+            "Audience": ["try-to-break-my-cafe-robot"],
+        },
+    })

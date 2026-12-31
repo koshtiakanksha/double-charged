@@ -59,6 +59,18 @@ Everything is defined in Python with the AWS CDK, in [`stack.py`](stack.py).
 </details>
 
 <details>
+<summary><b>My test robot</b></summary>
+
+[`robot.py`](robot.py) tries to break My Cafe once a day. It is a plain Python script, with no AI and no AWS keys. It uses the same public API as you.
+
+- **What it does:** each visit picks one random problem: 2 to 8 taps at once, a dropped order, or 2 to 5 people who want the last croissant. Then it checks the saved orders, charges, refunds and stock.
+- **If My Cafe makes a mistake:** the robot stops, saves the details, and the run fails, so GitHub can email me. A slow site also fails the run, but is not counted as a mistake.
+- **Limits:** 50 visits a day, 10 minutes per run, and it stops after 29 January 2027.
+- **Why you can trust the count:** only two addresses can change it, and they need a short pass signed by GitHub. API Gateway checks the signature, then [my code](lambda/robot_rules.py) checks that the pass is from this repository, its `main` branch and [this workflow](.github/workflows/robot.yml). The robot's orders are never mixed with real visitors' orders.
+
+</details>
+
+<details>
 <summary><b>Run the tests</b></summary>
 
 You need Python 3.13 and Node.js. The tests use a fake AWS, so they are free and need no AWS account.
@@ -79,7 +91,7 @@ You need an AWS account and the AWS CLI, signed in with a default region set. Th
        npx aws-cdk@2 bootstrap
        npx aws-cdk@2 deploy
 
-2. In `web/index.html` and `web/double-tap.html`, replace the `API` address with the `ApiUrl` that the deploy printed.
+2. In `web/index.html`, `web/double-tap.html` and `robot.py`, replace the `API` address with the `ApiUrl` that the deploy printed. To use the robot, also put your own repository in `lambda/robot_rules.py`, and new stop dates there and in `robot.py`. If you don't want it, delete `.github/workflows/robot.yml`.
 3. Deploy again, then open the `SiteUrl`.
 
 **Automatic deploys (optional).** [GitHub Actions](.github/workflows/deploy.yml) runs the tests on every push. Once you turn it on, it also deploys `main`. No AWS keys are stored: GitHub gets a short sign-in from AWS each time.

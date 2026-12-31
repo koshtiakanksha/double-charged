@@ -165,11 +165,13 @@ def make(order):
 
 
 # The Careful Cafe's scoreboard. It has no ttl, so DynamoDB never deletes it.
+# My test robot's orders have their own row, so they never mix with real visitors.
 SCORE = {"pk": {"S": "SCORE"}, "sk": {"S": "careful"}}
+ROBOT_SCORE = {"pk": {"S": "SCORE"}, "sk": {"S": "robot"}}
 FINISHED = ("made", "picked_up", "sold_out", "payment_failed", "refunded")
 
 
-def count_once(row, marker, score):
+def count_once(row, marker, score, board):
     """Add 1 to a score and mark the row, together. A marked row is never counted again."""
     save_together(
         {"Update": {
@@ -181,7 +183,7 @@ def count_once(row, marker, score):
         }},
         {"Update": {
             "TableName": TABLE,
-            "Key": SCORE,
+            "Key": board,
             "UpdateExpression": f"ADD {score} :one",
             "ExpressionAttributeValues": {":one": {"N": "1"}},
         }},
@@ -201,9 +203,11 @@ def update_score(order):
         prefix = f"{kind}#{of['sk']['S'].removeprefix('ORDER#')}#"
         return sum(row["sk"]["S"].startswith(prefix) for row in rows)
 
-    count_once(order, "counted", "orders")
+    by_robot = any(row["sk"]["S"] == "VISIT" and "robot" in row for row in rows)
+    board = ROBOT_SCORE if by_robot else SCORE
+    count_once(order, "counted", "orders", board)
     if count("CHARGE", order) > 1:
-        count_once(order, "counted_double", "double_charges")
+        count_once(order, "counted_double", "double_charges", board)
 
     # Sold means paid for and not refunded. More sold than the shelf had is a mistake.
     sold = [row for row in rows if row["sk"]["S"].startswith("ORDER#")
@@ -211,7 +215,8 @@ def update_score(order):
             and count("CHARGE", row) > count("REFUND", row)]
     had = 1 if order["surprise"]["S"] == "last croissant" else menu.STOCK[order["item"]["S"]]
     if len(sold) > had:
-        count_once({"pk": order["pk"], "sk": {"S": shelf(order)}}, "counted_sold_twice", "sold_twice")
+        shelf_row = {"pk": order["pk"], "sk": {"S": shelf(order)}}
+        count_once(shelf_row, "counted_sold_twice", "sold_twice", board)
 
 
 STEPS = {"look": look, "reserve": reserve, "pay": pay, "make": make}

@@ -35,7 +35,7 @@ def shop(monkeypatch):
         for lane in ("NAIVE", "SAFE"):
             url = sqs.create_queue(QueueName=lane)["QueueUrl"]
             monkeypatch.setenv(f"{lane}_QUEUE", url)
-        for name in ("api", "worker", "order_flow"):
+        for name in ("api", "worker", "order_flow", "robot_rules"):
             sys.modules.pop(name, None)
         yield importlib.import_module("api"), importlib.import_module("worker")
 

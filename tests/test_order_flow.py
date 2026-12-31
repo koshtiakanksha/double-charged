@@ -208,7 +208,8 @@ def test_a_crash_at_any_point(cafe, story, when, monkeypatch):
         monkeypatch.setattr(sqs, "send_message", real_send)
         check(cafe, story)
         assert cafe.call("GET /score")[1] == {
-            "orders": crash_at, "double_charges": 0, "sold_twice": 0}
+            "orders": crash_at, "double_charges": 0, "sold_twice": 0,
+            "robot": {"tries": 0, "mistakes": 0}}
         if count["calls"] < crash_at:  # there was nothing left to crash
             break
     assert crash_at > 2

@@ -21,6 +21,7 @@ h1{font-size:clamp(32px,4.6vw,52px);padding:16px 0 4px}
 h2{font-size:clamp(24px,3vw,32px);margin:0 0 12px;outline:0}
 #tagline{text-wrap:balance;margin:0 auto;max-width:90ch;font-size:clamp(16px,1.7vw,20px);line-height:1.35}
 #score{margin:14px auto 0;font-size:clamp(23px,3.3vw,40px);color:var(--green);text-wrap:balance}
+#robot{margin:6px 0 0;font-size:clamp(17px,1.9vw,22px);font-weight:600}
 #problems{padding:18px 0 16px}
 #problems>p{margin:0}
 #now{padding:8px 0 6px;font-size:clamp(20px,2.4vw,28px);margin:0}
@@ -106,6 +107,7 @@ footer a{color:var(--yellow)}
 <h1>Try to break my cafe</h1>
 <p id="tagline">A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it.</p>
 <p id="score" hidden></p>
+<p id="robot" hidden></p>
 </header>
 <main>
 <section id="problems" aria-label="Pick a problem"><p>Opening the cafes...</p></section>
@@ -240,17 +242,19 @@ class News {
   }
 }
 
-// The real score of My Cafe, counted by AWS from the saved rows. Hidden if it can't be read.
+// The real scores, counted by AWS. My test robot is counted apart. Hidden if they can't be read.
 async function showScore() {
   if (document.hidden) return;
   try {
-    const { orders, double_charges, sold_twice } = await call("/score");
+    const { orders, double_charges, sold_twice, robot } = await call("/score");
     const mistakes = double_charges + sold_twice;
     const count = (number, word) => `${number.toLocaleString("en")} ${word}${number === 1 ? "" : "s"}`;
     $("#score").textContent = `${count(orders, "order")} so far. My cafe made ${count(mistakes, "mistake")}. Can you break it?`;
     $("#score").hidden = false;
+    $("#robot").hidden = !robot;
+    if (robot) $("#robot").textContent = `My robot tried ${count(robot.tries, "time")}. Mistakes: ${robot.mistakes.toLocaleString("en")}.`;
   } catch {
-    $("#score").hidden = true;
+    $("#score").hidden = $("#robot").hidden = true;
   }
 }
 

@@ -1,0 +1,31 @@
+name: Try to break my cafe
+
+on:
+  schedule:
+    - cron: "0 9 * * *" # every day at 09:00 UTC. GitHub can start it a little late
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: read
+  id-token: write # lets the robot ask GitHub for its signed pass
+
+concurrency: # never two at once: the next run waits
+  group: robot
+  cancel-in-progress: false
+
+jobs:
+  robot:
+    if: github.ref == 'refs/heads/main' # AWS refuses every other branch anyway
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 robot.py
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: robot-details
+          path: robot-details.json
+          if-no-files-found: ignore # a slow site has no mistake to describe

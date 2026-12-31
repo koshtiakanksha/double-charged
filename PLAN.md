@@ -77,6 +77,17 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 **Done when:** a friend sees the difference between the cafes in one story, without scrolling.
 
+## Step 6: A small test robot
+
+- [ ] A plain Python script tries one random problem per visit, then checks the saved orders, charges, refunds and stock
+- [ ] It runs once a day at 09:00 UTC, or with a button. Never two at once
+- [ ] Hard limits: 50 visits a day, 10 minutes per run, and it stops after 29 January 2027
+- [ ] If My Cafe makes a mistake: stop, save the details, and fail the run so GitHub emails me
+- [ ] Its orders are counted apart from real visitors, and only GitHub can add to its count
+- [ ] **(me)** After deploying, press "Run workflow" once and check the numbers on the page
+
+**Done when:** the robot has run by itself for a day, and the page shows its real count.
+
 ## Step 7: Automatic deploys
 
 - [ ] GitHub Actions runs all the tests on every push
@@ -98,6 +109,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 - **A quiet month:** under $1.
 - **500 visits every day:** about $2 to $3.
+- **The test robot:** about $0.20 for its 30 days.
 - The $5 budget alert emails me, but it doesn't stop spending. I check the real cost after the first week.
 
 ## Maybe later

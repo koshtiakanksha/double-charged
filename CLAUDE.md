@@ -28,8 +28,11 @@ The tests use a fake AWS (moto), so they are safe to run and cost nothing.
 - `lambda/menu.py`: items, prices, options, stock and cup names
 - `lambda/order_flow.py`: the cafe's order steps for both cafes, and the scoreboard
 - `lambda/worker.py`: the `naive` and `safe` order handlers
+- `lambda/robot_rules.py`: who counts as my test robot, and its limits on the server
+- `robot.py`: the test robot that tries to break My Cafe
 - `web/index.html`: the animated cafe page
 - `web/double-tap.html`: the first experiment
 - `.github/workflows/deploy.yml`: runs the tests on every push, and deploys `main` if `AUTO_DEPLOY` is on
+- `.github/workflows/robot.yml`: runs the robot once a day, or by hand
 - `github-role.yaml`: the AWS role GitHub uses to deploy
 - `tests/`: the tests
