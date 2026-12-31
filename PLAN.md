@@ -72,7 +72,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 - [ ] Big buttons under "What should go wrong?". The menu and tables are behind "Change my order"
 - [ ] About 15 seconds, and never a result before AWS returns it
 - [ ] Each cafe prints a receipt with its real rows, a big total and one sentence on why
-- [ ] What AWS does is always visible under each cafe, in a few words
+- [ ] What AWS does is always visible under each cafe. A slip shows which step the order is at
 - [ ] Everything fits on one laptop screen. On a phone, a playing story fits on one screen
 - [ ] **(me)** Look at it, say yes to the push, deploy, and time each story on real AWS
 

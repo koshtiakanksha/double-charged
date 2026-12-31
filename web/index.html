@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;900&family=Sofia+Sans+Condensed:wght@500;700&display=swap">
 <style>
 :root{--red:#A8483C;--green:#3F7060;--ink:#1B1D1C;--mistake:#C0271B;--correct:#1C5A43;--sun:#F6C667;
---bar:clamp(54px,8.6vh,76px);--foot:clamp(50px,7.4vh,64px);--text:clamp(16px,2.3vh,20px);--narrow:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+--bar:clamp(54px,8.6vh,76px);--strip:clamp(94px,13vh,116px);--text:clamp(16px,2.3vh,20px);--narrow:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{font:500 var(--text)/1.25 "Sofia Sans Condensed","Arial Narrow",sans-serif;color:#fff;background:var(--ink)}
@@ -23,30 +23,24 @@ button:hover:not(:disabled){background:var(--sun)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 #page{position:relative;height:100vh;height:100dvh;min-height:560px;overflow:hidden}
-#stage{position:absolute;inset:0 0 var(--foot);display:grid;grid-template-columns:1fr 1fr}
+#stage{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
 
-/* The title. Big before a story, then it shrinks into the dark bar at the top. */
-#top{position:absolute;z-index:5;inset:0 0 auto;height:var(--bar);padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;gap:28px;align-items:center}
-h1{grid-column:2;font:900 clamp(34px,5.6vh,48px)/.9 var(--narrow);white-space:nowrap;text-align:center}
-.start h1{align-self:start;margin-top:2.4vh;font-size:min(13vh,7.2vw)}
-.playing #top{background:var(--ink)}
+/* The top bar: what is happening, the title, and the score of My Cafe */
+#top{position:absolute;z-index:5;inset:0 0 auto;height:var(--bar);padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;gap:28px;align-items:center;background:var(--ink)}
+h1{grid-column:2;font:900 clamp(38px,6.3vh,54px)/.9 var(--narrow);white-space:nowrap;text-align:center}
 #now{grid-column:1;grid-row:1;line-height:1.15;text-wrap:balance}
 
-/* The score of My Cafe */
-#score{display:flex;align-items:center;justify-content:center;gap:0 20px;flex-wrap:wrap}
-#score b{margin-right:7px;font:900 clamp(30px,5.2vh,46px)/1 var(--narrow);color:var(--sun)}
+#score{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:0 18px;line-height:1.1}
+#score b{margin-right:7px;font:900 clamp(28px,4.8vh,42px)/1 var(--narrow);color:var(--sun)}
 #score span{display:flex;align-items:center}
-.start #score{padding:1vh 20px;background:var(--ink)}
-.playing #score{grid-column:3;grid-row:1;justify-content:flex-end;flex-wrap:nowrap}
-.playing #score .robot{display:none}
-#score .robot{flex-basis:100%;justify-content:center}
+#score .robot{flex-basis:100%;justify-content:flex-end}
 
 /* Before a story: what is this, and what do I press? */
-#start{position:absolute;z-index:4;left:50%;top:16.5vh;width:min(40.5vw,580px);transform:translateX(-50%);display:flex;flex-direction:column;gap:1.3vh;text-align:center}
+#start{position:absolute;z-index:4;left:50%;top:19vh;width:min(38vw,430px);transform:translateX(-50%);display:flex;flex-direction:column;gap:1.3vh;text-align:center}
 #start>p{text-wrap:balance}
-#start h2{margin-top:1.4vh;font:900 clamp(28px,4.9vh,42px)/1 var(--narrow)}
+#start h2{margin-top:2vh;font:900 clamp(26px,4.4vh,36px)/1 var(--narrow)}
 #start .problems{display:grid;gap:1.3vh}
-#start .problems button{padding:1.25vh 20px 1.4vh;font:900 clamp(26px,4.3vh,38px)/1.05 var(--narrow);box-shadow:0 5px 14px #2a130b59}
+#start .problems button{padding:.9vh 16px 1.1vh;font:700 clamp(20px,3vh,25px)/1.1 var(--narrow);box-shadow:0 5px 14px #2a130b59}
 #start .problems small{display:block;font:500 var(--text)/1.25 "Sofia Sans Condensed","Arial Narrow",sans-serif}
 .change{align-self:center;min-height:38px;padding:0 16px;background:var(--ink);color:#fff}
 .change:hover{color:var(--ink)}
@@ -54,7 +48,7 @@ h1{grid-column:2;font:900 clamp(34px,5.6vh,48px)/.9 var(--narrow);white-space:no
 /* One cafe: half of the screen */
 .half{position:relative;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;padding-top:var(--bar);background:linear-gradient(100deg,#ffffff14,transparent 60%),var(--wall)}
 .sign{position:relative;z-index:2;width:57%;min-height:calc(1vh + 7vh + 3.9*var(--text));padding:1.6vh 0 0 24px}
-.sign h2{font:900 clamp(38px,6.6vh,58px)/.9 var(--narrow)}
+.sign h2{font:900 clamp(34px,5.5vh,48px)/.9 var(--narrow)}
 .sign p{line-height:1.2}
 .note{font-weight:700}
 .view{position:relative}
@@ -74,31 +68,33 @@ h1{grid-column:2;font:900 clamp(34px,5.6vh,48px)/.9 var(--narrow);white-space:no
 .wrong{color:var(--mistake);font-weight:700}
 .right{color:var(--correct);font-weight:700}
 .total{padding-top:1.2vh}
-.total strong{display:block;margin-left:-.03em;font-size:min(23.5vh,13.6vw);font-weight:900;line-height:.8;letter-spacing:-.035em;padding:.11em 0 .1em}
+.total strong{display:block;margin-left:-.03em;font-size:min(14.5vh,9vw);font-weight:900;line-height:.8;letter-spacing:-.035em;padding:.11em 0 .1em}
 .why{line-height:1.12;text-wrap:balance}
 
-/* What happens on AWS */
-.aws{position:relative;z-index:3;padding:1vh 24px 1.3vh;background:var(--ink)}
-.aws h3{font:inherit;color:#C9CDCA}
-.aws ol{display:grid;grid-template-columns:repeat(5,1fr);margin-top:.9vh;list-style:none}
-.aws li{position:relative;padding:.9vh 6px 0 0;border-top:3px solid #5A5F5C;line-height:1.15;color:#C9CDCA}
-.aws li b{display:block;color:#fff}
+/* What happens on AWS. The slip shows where your order is now. */
+.aws{position:relative;z-index:3;height:var(--strip);padding:1vh 24px 0;background:var(--ink)}
+.aws h3{overflow:hidden;font:inherit;color:#C9CDCA;white-space:nowrap;text-overflow:ellipsis}
+.aws .moving{font-weight:700;color:#fff}
+.half[data-cafe=careful] .aws h3{padding-right:210px}
+.track{position:relative;margin-top:1.3vh}
+.aws ol{display:grid;grid-template-columns:repeat(5,1fr);list-style:none}
+.aws li{position:relative;padding:1.1vh 6px 0 0;border-top:3px solid #5A5F5C;line-height:1.15;color:#C9CDCA}
+.aws li b{display:table;color:#fff}
 .aws li::before{content:"";position:absolute;left:0;top:-8px;width:13px;height:13px;border-radius:50%;background:#5A5F5C}
 .aws .lit{border-color:var(--sun);color:var(--sun);font-weight:700}
 .aws .lit::before{background:var(--sun)}
 .aws .fault{border-color:#FF8A78;color:#FF9C8C;font-weight:700}
 .aws .fault::before{background:#FF8A78}
+.aws .here b{background:var(--sun);color:var(--ink);box-shadow:-3px 0 var(--sun),3px 0 var(--sun)}
+.slip{position:absolute;z-index:1;left:0;top:-13px;width:20px;height:25px;margin-left:-3px;background:#fff;color:var(--ink);font:900 17px/22px var(--narrow);text-align:center;transition:left .3s ease-in-out,opacity .2s;
+clip-path:polygon(0 0,100% 0,100% 88%,75% 100%,50% 88%,25% 100%,0 88%)}
 
-/* The bottom bar */
-#foot{position:absolute;z-index:5;inset:auto 0 0;height:var(--foot);padding:0 24px;display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink)}
-#foot .problems{display:flex;gap:8px}
-#foot .problems button{min-height:40px;padding:0 16px;background:var(--ink);color:#fff}
-#foot .problems button:hover:not(:disabled){background:var(--sun);color:var(--ink)}
-#foot .problems button[aria-current]{background:var(--sun);color:var(--ink)}
-#foot .problems button:disabled:not([aria-current]){opacity:.35;cursor:default}
-#foot a{color:inherit}
-#foot nav{margin-left:auto;display:flex;gap:18px;white-space:nowrap}
-.start #foot .problems{display:none}
+/* Try again, and the links */
+#foot{display:contents}
+#again{position:absolute;z-index:4;left:50%;bottom:calc(var(--strip) + 2.4vh);min-height:44px;padding:0 30px;transform:translateX(-50%);background:var(--sun);box-shadow:0 5px 14px #2a130b59}
+#again:hover{background:#fff}
+#foot nav{position:absolute;z-index:4;right:24px;bottom:calc(var(--strip) - 1vh - 1.25*var(--text));display:flex;gap:16px;white-space:nowrap}
+#foot a{color:#fff}
 #oops{position:absolute;z-index:6;left:50%;top:26vh;width:min(420px,calc(100% - 32px));transform:translateX(-50%);padding:24px;background:var(--ink);text-align:center}
 #oops button{margin-top:16px;min-height:46px;padding:0 22px}
 
@@ -125,8 +121,6 @@ h1{grid-column:2;font:900 clamp(34px,5.6vh,48px)/.9 var(--narrow);white-space:no
 @keyframes step{from{transform:rotate(-15deg)}to{transform:rotate(15deg)}}
 @keyframes nod{to{transform:translateY(-2px)}}
 
-@media (min-width:900px) and (max-width:1330px){#foot nav{gap:12px}#foot .problems button{padding:0 11px}#foot{gap:8px;padding:0 16px}}
-
 @media (min-width:900px) and (max-height:720px){#start,#start .problems{gap:.9vh}#start .problems button{padding:.7vh 20px .9vh}#start h2{margin-top:.6vh}}
 
 /* Phones: one cafe above the other, each with its receipt, so both totals show together */
@@ -134,61 +128,58 @@ h1{grid-column:2;font:900 clamp(34px,5.6vh,48px)/.9 var(--narrow);white-space:no
 :root{--text:15px}
 #page{height:auto;min-height:100dvh;overflow:visible;display:flex;flex-direction:column}
 .playing#page{height:100dvh;min-height:600px}
-#top,#start,#stage,#foot{position:static;transform:none}
-#top{height:auto;padding:8px 12px;grid-template-columns:auto 1fr;gap:3px 12px;background:var(--ink)}
-.playing h1{grid-column:1;font-size:27px;text-align:left}
-.start #top{display:block;padding:18px 14px 0}
-.start h1{margin:0;font-size:min(13vw,100px)}
+#top,#start,#stage{position:static;transform:none}
+#top{height:auto;padding:8px 12px;grid-template-columns:auto 1fr;gap:3px 12px}
+h1{grid-column:1;font-size:27px;text-align:left}
 #now{grid-column:1/3;grid-row:2;text-wrap:wrap}
-.playing #score{grid-column:2;gap:0 10px}
-.playing #score .more{display:none}
-.playing #score b{font-size:25px;margin-right:4px}
-#start{width:100%;gap:10px;padding:10px 14px 18px;background:var(--ink)}
-#start h2{margin-top:8px;font-size:32px}
-#start .problems{gap:9px}
-#start .problems button{padding:10px 14px 11px;font-size:29px;box-shadow:none}
-.start #score{padding:4px 0 0}
+#now:empty{display:none}
+#score{grid-column:2;gap:0 10px}
+#score b{font-size:25px;margin-right:4px}
+#score .more{display:none}
+.start #score .robot{display:flex}
+#start{width:100%;gap:9px;padding:12px 14px 18px;background:var(--ink)}
+#start h2{margin-top:6px;font-size:24px}
+#start .problems{gap:8px}
+#start .problems button{padding:8px 14px 9px;font-size:22px;box-shadow:none}
 .change{border:2px solid #fff}
 #stage{flex:1;min-height:0;grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:3px}
 .start #stage{min-height:640px}
 .half{padding-top:0}
-.sign,.half[data-cafe=careful] .sign{justify-self:start;width:46%;min-height:0;height:78px;padding:7px 0 0 10px;text-align:left}
-.sign h2{font-size:26px}
+.sign,.half[data-cafe=careful] .sign{justify-self:start;width:46%;min-height:0;height:74px;padding:7px 0 0 10px;text-align:left}
+.sign h2{font-size:24px}
 .sign p{font:500 14px/1.1 var(--narrow)}
 .sign .note{font-weight:700}
 .view svg,.half[data-cafe=careful] .view svg{left:0;right:auto;width:46%}
 .slot,.half[data-cafe=careful] .slot{top:0;left:auto;right:-6px;width:calc(52% + 20px);padding:0 14px 22px}
 .ink{padding:7px 10px 12px;font-size:15px;line-height:1.08;--z:5px}
 .total{padding-top:4px}
-.total strong{font-size:min(9.5dvh,84px)}
+.total strong{font-size:min(7.4dvh,62px)}
 .why{font-size:14px;line-height:1.05}
-.aws{padding:5px 8px 6px}
-.aws h3{display:none}
-.aws ol{margin-top:4px}
-.aws li{padding:7px 3px 0 0;font:500 14px/1.05 var(--narrow)}
+.aws{height:auto;padding:4px 8px 6px}
+.aws h3,.half[data-cafe=careful] .aws h3{padding:0;font:500 14px/1.15 var(--narrow)}
+.track{margin-top:9px}
+.aws li{padding:9px 3px 0 0;font:500 14px/1.05 var(--narrow)}
 .aws li::before{top:-7px;width:11px;height:11px}
-#foot{height:auto;padding:8px 10px;flex-wrap:wrap;gap:6px 12px;justify-content:center}
-#foot .label{display:none}
-.start #foot .label{display:block}
-#foot .problems{width:100%;gap:6px}
-#foot .problems button{flex:1;min-height:44px;padding:2px 4px;line-height:1.05}
-.playing #foot .change,.playing #foot nav{display:none}
-#foot nav{margin:0}
+.slip{width:17px;height:21px;top:-11px;font-size:14px;line-height:18px}
+#foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:4px 12px;background:var(--ink)}
+.start #foot{min-height:40px;justify-content:center}
+#again,#foot nav{position:static;transform:none;box-shadow:none}
+#foot nav{margin-left:auto}
+.start #foot nav{margin:0}
 }
-@media (max-width:899px) and (max-height:760px){.playing .why{display:none}.playing .total strong{font-size:58px}}
+@media (max-width:899px) and (max-height:760px){.playing .why{display:none}.total strong{font-size:46px}}
 @media (prefers-reduced-motion:reduce){.mover,.fade{transition:none}.view *{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="page" class="start">
-<header id="top"><p id="now" tabindex="-1"></p><h1>Try to break my cafe</h1></header>
+<header id="top"><p id="now" tabindex="-1"></p><h1>Try to break my cafe</h1><div id="score" hidden></div></header>
 <section id="start" aria-label="Start here"><p id="opening">Opening the cafes...</p></section>
 <main id="stage"></main>
 <div id="oops" role="alert" hidden></div>
 <p id="said" class="sr" role="status"></p>
 <footer id="foot">
-<p class="label">No real money. The amounts come from what AWS saved.</p>
-<div class="problems"></div>
+<button id="again" type="button" hidden>Try again</button>
 <nav aria-label="Links"><a href="/double-tap.html">My first experiment</a><a href="https://github.com/koshtiakanksha/double-charged">Code on GitHub</a></nav>
 </footer>
 </div>
@@ -240,6 +231,7 @@ const NEWS_MS = 1000;      // how often to ask AWS for news, once for both cafes
 const SLOW_MS = 3500;      // after this, say that we are waiting for AWS
 const GIVE_UP_MS = 90000;  // an SQS retry can take about a minute
 const MS_PER_STEP = 5;     // walking speed
+const HOP_MS = 650;        // how long the order slip shows each AWS step
 
 // The room. Every place is far enough from the tables, so nobody walks through one.
 // near: where you stop before you sit down, and where the barista stops with your order.
@@ -336,6 +328,7 @@ class News {
 // The real score of My Cafe, counted by AWS from the saved rows. Hidden if it can't be read.
 async function showScore() {
   if (document.hidden) return;
+  const score = $("#score");
   try {
     const { orders, double_charges, sold_twice, robot } = await call("/score");
     const mistakes = double_charges + sold_twice;
@@ -445,12 +438,13 @@ class Cafe {
     this.look = CAFES[id];
     this.at = { counter: [0, 438] };  // where everyone is now
     this.seated = {};
+    this.trip = Promise.resolve();  // the order's way through AWS, one step after the other
     this.element = make("section", "", "half");
     this.element.dataset.cafe = id;
     this.element.style.setProperty("--wall", this.look.wall);
     this.element.innerHTML = `<div class="sign"><h2>${this.look.name}</h2><p class="note">${this.look.note}</p><p class="says"></p></div>
 <div class="view">${scene(id, this.look)}</div><div class="slot"><div class="paper"><div class="ink"></div></div></div>
-<div class="aws"><h3>What happens on AWS</h3><ol>${STEPS.map(([step, name, job]) => `<li data-step="${step}"><b>${name}</b><span>${job}</span></li>`).join("")}</ol></div>`;
+<div class="aws"><h3>What happens on AWS</h3><div class="track"><span class="slip off">1</span><ol>${STEPS.map(([step, name, job]) => `<li data-step="${step}"><b>${name}</b><span>${job}</span></li>`).join("")}</ol></div></div>`;
     this.view = this.element.querySelector(".view");
     this.says = this.element.querySelector(".says");
     this.paper = this.element.querySelector(".paper");
@@ -567,17 +561,38 @@ class Cafe {
       Array.from({ length: amount }, (_, i) => goods(item, (i * 2 - amount + 1) * 10)).join("");
   }
 
-  // ---------- What AWS did. Only called after AWS has answered. ----------
+  // ---------- Where the order is on AWS ----------
 
-  log(step, text, wrong = false) {
-    const element = this.element.querySelector(`[data-step="${step}"]`);
-    element.querySelector("span").textContent = text;
-    element.className = wrong ? "fault" : "lit";
+  // Moves the order slip to a step. Only called after AWS has answered, so the slip can be
+  // a little late, but never early. Without a fact, the step keeps the words it had.
+  hop(step, news, fact, { wrong = false, slips = 1 } = {}) {
+    this.trip = this.trip.then(async () => {
+      const slip = this.element.querySelector(".slip"), caption = this.element.querySelector(".aws h3");
+      const stop = this.element.querySelector(`[data-step="${step}"]`);
+      slip.textContent = slips;
+      slip.style.left = STEPS.findIndex(([name]) => name === step) * 20 + "%";
+      slip.classList.remove("off");
+      this.element.querySelector(".here")?.classList.remove("here");
+      stop.classList.add("here");
+      caption.textContent = news;
+      caption.className = "moving";
+      if (fact) {
+        stop.querySelector("span").textContent = fact;
+        stop.classList.toggle("fault", wrong);
+        stop.classList.toggle("lit", !wrong);
+      }
+      await wait(HOP_MS);
+    });
   }
 
-  logRows(orders) {
-    const rows = orders.reduce((total, o) => total + 1 + (o.charged + o.refunded) / o.price, 0);
-    this.log("db", many(rows, "row") + " saved");
+  rowsSaved(orders) {
+    return many(orders.reduce((total, o) => total + 1 + (o.charged + o.refunded) / o.price, 0), "row") + " saved";
+  }
+
+  async arrived() {
+    await this.trip;
+    this.element.querySelector(".slip").classList.add("off");
+    this.element.querySelector(".here")?.classList.remove("here");
   }
 
   // ---------- The receipt: the rows that AWS really saved ----------
@@ -639,23 +654,30 @@ class Cafe {
     this.part("till").textContent = "...";
     this.say("You", `Here is $${order.price}.`);
     const first = await pay();
-    this.log("gateway", "1 tap in");
-    this.log("api", "1 order saved");
-    this.log("queue", "1 message");
+    this.hop("gateway", "Your tap reaches API Gateway", "1 tap in");
+    this.hop("api", "Lambda writes your order down", "1 order saved");
+    this.hop("db", "DynamoDB keeps your order", "1 row saved");
+    this.hop("queue", "Your order waits in the SQS line", "1 message");
     if (problem === "twice") {
       await this.say("You", "Did it work? I'll tap again.", 700);
       const second = await pay();
       this.secondTapWasSame = second.order_id === first.order_id;
-      this.log("gateway", "2 taps in");
-      this.log("api", this.secondTapWasSame ? "1 order saved" : "2 orders saved", !this.secondTapWasSame);
-      this.log("queue", "2 messages");
+      this.hop("gateway", "Your second tap arrives", "2 taps in");
+      if (this.secondTapWasSame) this.hop("api", "Same key, so Lambda finds the first order", "1 order saved");
+      else {
+        this.hop("api", "No key check, so Lambda saves a second order", "2 orders saved", { wrong: true });
+        this.hop("db", "DynamoDB keeps both orders", "2 rows saved");
+      }
+      this.hop("queue", "Now 2 messages wait in the SQS line", "2 messages", { slips: 2 });
     }
 
     // Every coin that flies here is a charge that AWS really saved.
     const paid = await this.news(["placed", "reserved"], [key]);
     const charges = Math.round(sum(paid, "charged") / order.price);
-    this.log("worker", charges ? many(charges, "charge") : "no charge", charges > 1);
-    this.logRows(paid);
+    this.hop("worker", charges > 1 ? "Lambda charges you for every message" : charges ? "Lambda charges you once" : "Nothing left, so Lambda charges nothing",
+      charges ? many(charges, "charge") : "no charge", { wrong: charges > 1, slips: charges || 1 });
+    this.hop("db", charges > 1 ? "DynamoDB keeps every charge" : "DynamoDB keeps the result", this.rowsSaved(paid), { slips: charges || 1 });
+    if (charges) this.hop("queue", "Back to SQS, while the barista works", "", { slips: charges });
     this.print(paid);
     for (let i = 1; i <= charges; i++) {
       if (i > 1) this.say("Cashier", `Another order? $${order.price} more!`);
@@ -681,11 +703,13 @@ class Cafe {
       this.say("Barista", "Here it comes!");
       await this.bring(order.item, table);
       await this.dropIt(order.item, table, refunded, kept);
-      this.log("worker", refunded ? many(refunded / order.price, "refund") : "no refund", kept !== 0);
-      this.logRows(orders);
+      this.hop("worker", refunded ? "It broke, so Lambda gives your money back" : "It broke, and Lambda gives nothing back",
+        refunded ? many(refunded / order.price, "refund") : "no refund", { wrong: kept !== 0 });
+      this.hop("db", "Done. DynamoDB keeps the receipt", this.rowsSaved(orders));
       return finish(kept === 0, "Paid for nothing");
     }
-    this.logRows(orders);
+    if (made.length) this.hop("worker", "Lambda marks it as made", "", { slips: made.length });
+    this.hop("db", "Done. DynamoDB keeps the receipt", this.rowsSaved(orders), { slips: made.length || 1 });
     if (!made.length) {
       this.sad("customer");
       this.say("Cashier", "Sorry, sold out. You were not charged.");
@@ -742,14 +766,18 @@ class Cafe {
     const saved = await Promise.all(people.map((p) => call(`/visits/${visitId()}/orders`, {
       table: p.table, item: "croissant", options: {}, cafe: this.id, key: p.key, surprise: "last croissant",
     })));
-    this.log("gateway", "2 taps in");
-    this.log("api", many(new Set(saved.map((o) => o.order_id)).size, "order") + " saved");
-    this.log("queue", "2 messages");
+    const both = { slips: 2 };
+    this.hop("gateway", "Two orders arrive at the same moment", "2 taps in", both);
+    this.hop("api", "Lambda writes both orders down", many(new Set(saved.map((o) => o.order_id)).size, "order") + " saved", both);
+    this.hop("db", "DynamoDB keeps both orders", "2 rows saved", both);
+    this.hop("queue", "Both look at the shelf, then wait 2 seconds", "2 messages", both);
 
     const paid = inOrder(await this.news(["placed", "reserved"], keys));
     const charged = paid.filter((o) => o.charged);
-    this.log("worker", many(charged.length, "charge"), charged.length > 1);
-    this.logRows(paid);
+    this.hop("worker", charged.length > 1 ? "Lambda charges both, without looking again" : "Only one order gets the croissant, and pays",
+      many(charged.length, "charge"), { wrong: charged.length > 1, slips: 2 });
+    this.hop("db", "DynamoDB keeps the result", this.rowsSaved(paid), both);
+    if (charged.length) this.hop("queue", "Back to SQS, while the barista works", "", { slips: charged.length });
     this.print(paid);
     let total = 0;
     for (const o of charged) {
@@ -768,7 +796,8 @@ class Cafe {
     await Promise.all([this.sit("customer", table), ...(refused.some((p) => p.id === "other") ? [] : [wait(300).then(() => this.sit("other", otherTable))])]);
 
     const orders = inOrder(await done);
-    this.logRows(orders);
+    if (charged.length) this.hop("worker", charged.length > 1 ? "One is made. The other gets nothing" : "Lambda marks it as made", "", { slips: charged.length });
+    this.hop("db", "Done. DynamoDB keeps the receipt", this.rowsSaved(orders), { slips: charged.length || 1 });
     const winner = orders.find((o) => o.status === "made");
     const losers = orders.filter((o) => o.status === "missing").map(personOf);
     if (winner) {
@@ -793,6 +822,7 @@ class Cafe {
   async play(plan) {
     this.plan = plan;
     const result = await (plan.problem === "last" ? this.playLastOne() : this.playOrder());
+    await this.arrived();
     await this.print(result.orders, result);
     return result;
   }
@@ -800,9 +830,6 @@ class Cafe {
 
 // ---------- The page ----------
 
-const score = make("div");
-score.id = "score";
-score.hidden = true;
 let menu;
 let mine = null;  // the order, if the visitor changed it
 
@@ -869,9 +896,9 @@ function changeButton() {
   return b;
 }
 
-const problemButtons = (withQuestion) => Object.entries(PROBLEMS).map(([id, { choice, ask }]) => {
+const problemButtons = () => Object.entries(PROBLEMS).map(([id, { choice, ask }]) => {
   const b = button(choice, () => story(id));
-  if (withQuestion) b.append(make("small", ask));
+  b.append(make("small", ask));
   b.value = id;
   return b;
 });
@@ -881,12 +908,11 @@ function showStart() {
   $("#page").className = "start";
   $("#now").textContent = "";
   $("#oops").hidden = true;
-  $("#foot .label").textContent = "No real money. The amounts come from what AWS saved.";
-  $("#foot .problems").replaceChildren();
+  $("#again").hidden = true;
   const problems = make("div", "", "problems");
-  problems.append(...problemButtons(true));
-  $("#start").replaceChildren(make("p", "The same order goes to two cafes on real AWS. Only one has my fix. See who takes your money."),
-    make("h2", "What should go wrong?"), problems, changeButton(), score);
+  problems.append(...problemButtons());
+  $("#start").replaceChildren(make("p", "The same order goes to two cafes on real AWS. Only one has my fix. No real money."),
+    make("h2", "What should go wrong?"), problems, changeButton());
   $("#start").hidden = false;
 }
 
@@ -895,21 +921,19 @@ function oops(message, text, action) {
   $("#oops").hidden = false;
 }
 
+function backToStart() {
+  showStart();
+  scrollTo(0, 0);
+  $("#start button").focus({ preventScroll: true });
+}
+
 async function story(problem) {
   const cafes = newCafes();
   $("#page").className = "playing";
   $("#start").hidden = true;
   $("#oops").hidden = true;
   $("#said").textContent = "";
-  $("#top").append(score);
   $("#now").textContent = PROBLEMS[problem].now;
-  $("#foot .label").textContent = "Watch both cafes";
-  const buttons = problemButtons(false);
-  buttons.forEach((b) => {
-    b.disabled = true;
-    if (b.value === problem) b.setAttribute("aria-current", "true");
-  });
-  $("#foot .problems").replaceChildren(...buttons);
   $("#now").focus({ preventScroll: true });
   scrollTo(0, 0);
 
@@ -931,16 +955,11 @@ async function story(problem) {
     const results = await Promise.all(cafes.map((cafe) => cafe.play(plan)));
     $("#said").textContent = results.map((r, i) => `${cafes[i].look.name}: ${r.label}, $${r.amount}. ${r.why}`).join(" ");
     if (!results[1].ok) oops("You found a real mistake in My Cafe! Please tell me on GitHub what you did.", "Close", () => { $("#oops").hidden = true; });
-    $("#foot .label").textContent = "Break it another way:";
-    buttons.forEach((b) => { b.disabled = false; });
-    $("#foot .problems").append(changeButton());
+    $("#again").hidden = false;
+    $("#again").focus({ preventScroll: true });
     showScore();
   } catch (error) {
-    $("#foot .label").textContent = "";
-    oops(error.message, "Start again", () => {
-      showStart();
-      $("#start button").focus({ preventScroll: true });
-    });
+    oops(error.message, "Start again", backToStart);
   }
 }
 
@@ -957,6 +976,7 @@ async function start() {
   }
 }
 
+$("#again").addEventListener("click", backToStart);
 start();
 setInterval(showScore, 30000);
 </script>
