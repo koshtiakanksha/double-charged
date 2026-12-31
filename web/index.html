@@ -4,150 +4,193 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Try to break my cafe</title>
-<meta name="description" content="Make something go wrong, and watch what two cafes do with your money. Every order runs on real AWS services.">
+<meta name="description" content="Make something go wrong, and see what two cafes do with your money. Every order runs on real AWS services.">
 <meta property="og:title" content="Try to break my cafe">
-<meta property="og:description" content="Make something go wrong, and watch what two cafes do with your money.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+<meta property="og:description" content="Make something go wrong, and see what two cafes do with your money.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧾</text></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;900&family=Sofia+Sans+Condensed:wght@500;700&display=swap">
 <style>
-:root{--cream:#F6EEE4;--brown:#483929;--green:#2F5D53;--mint:#E0ECE2;--yellow:#F3CF8A;--red:#A63F2C;--line:#D9C5B1}
-*{box-sizing:border-box}
+:root{--red:#A8483C;--green:#3F7060;--ink:#1B1D1C;--mistake:#C0271B;--correct:#1C5A43;--sun:#F6C667;
+--bar:clamp(54px,8.6vh,76px);--foot:clamp(50px,7.4vh,64px);--text:clamp(16px,2.3vh,20px);--narrow:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--cream);color:var(--brown);font:15px/1.35 Figtree,sans-serif}
-h1,h2,h3,p{margin:0}
-h1,h2{font-family:Lora,Georgia,serif;font-weight:600;line-height:1.15}
+body{font:500 var(--text)/1.25 "Sofia Sans Condensed","Arial Narrow",sans-serif;color:#fff;background:var(--ink)}
+button{border:0;border-radius:0;background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+button:hover:not(:disabled){background:var(--sun)}
+:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+#now:focus{outline:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* One screen: the cafes take the space that the rest leaves over. */
-#page{display:flex;flex-direction:column;gap:10px;min-height:100dvh;max-width:1360px;margin:0 auto;padding:12px 16px 8px}
-main{flex:1;display:flex;flex-direction:column;gap:10px}
-#top{display:flex;align-items:center;justify-content:space-between;gap:24px}
-h1{font-size:clamp(27px,3vw,38px)}
-#tagline{margin-top:4px;max-width:62ch;font-size:16px}
+#page{position:relative;height:100vh;height:100dvh;min-height:560px;overflow:hidden}
+#stage{position:absolute;inset:0 0 var(--foot);display:grid;grid-template-columns:1fr 1fr}
 
-/* The game scoreboard */
-#score{flex:none;padding:7px 14px 8px;border-radius:12px;background:var(--brown);color:#fff;text-align:center}
-#score h2{font:700 13px/1.2 Figtree,sans-serif;color:var(--yellow)}
-#score dl{display:flex;justify-content:center;gap:22px;margin:5px 0}
-#score dl div{display:flex;align-items:center;gap:8px}
-#score dt{font-weight:700;font-size:15px}
-#score dd{display:flex;gap:3px;margin:0}
-#score i{width:25px;padding:3px 0;border-radius:4px;background:linear-gradient(#2B211A 49%,#000 49%,#000 52%,#33281F 52%);color:var(--yellow);font:700 27px/1.1 Figtree,sans-serif}
-#score .clean i{color:#9BE0B4}#score .broken i{color:#FF9C86}
-#score p{font-size:13px}
+/* The title. Big before a story, then it shrinks into the dark bar at the top. */
+#top{position:absolute;z-index:5;inset:0 0 auto;height:var(--bar);padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;gap:28px;align-items:center}
+h1{grid-column:2;font:900 clamp(34px,5.6vh,48px)/.9 var(--narrow);white-space:nowrap;text-align:center}
+.start h1{align-self:start;margin-top:2.4vh;font-size:min(13vh,7.2vw)}
+.playing #top{background:var(--ink)}
+#now{grid-column:1;grid-row:1;line-height:1.15;text-wrap:balance}
 
-/* One strip: pick a problem, then what is happening, then why */
-#strip{min-height:58px;display:flex;align-items:center;justify-content:center;gap:10px 14px;padding:7px 14px;border-radius:12px;background:#fff}
-#strip h2{font-size:20px;outline:0}
-#strip p{font-size:16px}
-button{font:700 16px/1.15 Figtree,sans-serif;min-height:42px;padding:6px 16px;border:2px solid var(--green);border-radius:10px;background:var(--green);color:#fff;cursor:pointer}
-button.light{background:#fff;color:var(--green);font-size:15px;min-height:40px;padding:4px 12px}
-button.small{padding:4px 6px;border-color:transparent;background:transparent;color:var(--green);font-size:15px;text-decoration:underline}
-button[aria-pressed=true]{background:var(--green);color:#fff}
-button:focus-visible,a:focus-visible{outline:4px solid #CC7A62;outline-offset:2px}
-.choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#order{width:min(620px,calc(100% - 24px));border:0;border-radius:16px;padding:18px;color:var(--brown);text-align:center}
-#order::backdrop{background:#48392999}
-#order p{margin:12px 0 7px;font-weight:700}
+/* The score of My Cafe */
+#score{display:flex;align-items:center;justify-content:center;gap:0 20px;flex-wrap:wrap}
+#score b{margin-right:7px;font:900 clamp(30px,5.2vh,46px)/1 var(--narrow);color:var(--sun)}
+#score span{display:flex;align-items:center}
+.start #score{padding:1vh 20px;background:var(--ink)}
+.playing #score{grid-column:3;grid-row:1;justify-content:flex-end;flex-wrap:nowrap}
+.playing #score .robot{display:none}
+#score .robot{flex-basis:100%;justify-content:center}
+
+/* Before a story: what is this, and what do I press? */
+#start{position:absolute;z-index:4;left:50%;top:16.5vh;width:min(40.5vw,580px);transform:translateX(-50%);display:flex;flex-direction:column;gap:1.3vh;text-align:center}
+#start>p{text-wrap:balance}
+#start h2{margin-top:1.4vh;font:900 clamp(28px,4.9vh,42px)/1 var(--narrow)}
+#start .problems{display:grid;gap:1.3vh}
+#start .problems button{padding:1.25vh 20px 1.4vh;font:900 clamp(26px,4.3vh,38px)/1.05 var(--narrow);box-shadow:0 5px 14px #2a130b59}
+#start .problems small{display:block;font:500 var(--text)/1.25 "Sofia Sans Condensed","Arial Narrow",sans-serif}
+.change{align-self:center;min-height:38px;padding:0 16px;background:var(--ink);color:#fff}
+.change:hover{color:var(--ink)}
+
+/* One cafe: half of the screen */
+.half{position:relative;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;padding-top:var(--bar);background:linear-gradient(100deg,#ffffff14,transparent 60%),var(--wall)}
+.sign{position:relative;z-index:2;width:57%;min-height:calc(1vh + 7vh + 3.9*var(--text));padding:1.6vh 0 0 24px}
+.sign h2{font:900 clamp(38px,6.6vh,58px)/.9 var(--narrow)}
+.sign p{line-height:1.2}
+.note{font-weight:700}
+.view{position:relative}
+.view svg{position:absolute;left:0;bottom:0;width:57%;height:100%;overflow:visible}
+.half[data-cafe=careful] .sign{justify-self:end;padding:1.6vh 24px 0 0;text-align:right}
+.half[data-cafe=careful] .view svg{left:auto;right:0}
+
+/* The receipts: the loudest thing. They hang next to each other, so the totals line up. */
+.slot{position:absolute;z-index:3;top:var(--bar);right:calc(1.2% - 20px);width:calc(41% + 40px);padding:0 20px 40px;overflow:hidden;pointer-events:none}
+.half[data-cafe=careful] .slot{right:auto;left:calc(1.2% - 20px)}
+.paper{filter:drop-shadow(-7px 12px 11px #2a130b66)}
+.ink{padding:2.2vh 8% 3.6vh;color:var(--ink);font:500 clamp(18px,2.95vh,27px)/1.25 var(--narrow);background:linear-gradient(#00000014,transparent 26px),#fff;
+--z:8px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--z)),91.7% 100%,83.3% calc(100% - var(--z)),75% 100%,66.7% calc(100% - var(--z)),58.3% 100%,50% calc(100% - var(--z)),41.7% 100%,33.3% calc(100% - var(--z)),25% 100%,16.7% calc(100% - var(--z)),8.3% 100%,0 calc(100% - var(--z)))}
+.ink:empty{display:none}
+.ink ul{list-style:none}
+.ink li{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+.wrong{color:var(--mistake);font-weight:700}
+.right{color:var(--correct);font-weight:700}
+.total{padding-top:1.2vh}
+.total strong{display:block;margin-left:-.03em;font-size:min(23.5vh,13.6vw);font-weight:900;line-height:.8;letter-spacing:-.035em;padding:.11em 0 .1em}
+.why{line-height:1.12;text-wrap:balance}
+
+/* What happens on AWS */
+.aws{position:relative;z-index:3;padding:1vh 24px 1.3vh;background:var(--ink)}
+.aws h3{font:inherit;color:#C9CDCA}
+.aws ol{display:grid;grid-template-columns:repeat(5,1fr);margin-top:.9vh;list-style:none}
+.aws li{position:relative;padding:.9vh 6px 0 0;border-top:3px solid #5A5F5C;line-height:1.15;color:#C9CDCA}
+.aws li b{display:block;color:#fff}
+.aws li::before{content:"";position:absolute;left:0;top:-8px;width:13px;height:13px;border-radius:50%;background:#5A5F5C}
+.aws .lit{border-color:var(--sun);color:var(--sun);font-weight:700}
+.aws .lit::before{background:var(--sun)}
+.aws .fault{border-color:#FF8A78;color:#FF9C8C;font-weight:700}
+.aws .fault::before{background:#FF8A78}
+
+/* The bottom bar */
+#foot{position:absolute;z-index:5;inset:auto 0 0;height:var(--foot);padding:0 24px;display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink)}
+#foot .problems{display:flex;gap:8px}
+#foot .problems button{min-height:40px;padding:0 16px;background:var(--ink);color:#fff}
+#foot .problems button:hover:not(:disabled){background:var(--sun);color:var(--ink)}
+#foot .problems button[aria-current]{background:var(--sun);color:var(--ink)}
+#foot .problems button:disabled:not([aria-current]){opacity:.35;cursor:default}
+#foot a{color:inherit}
+#foot nav{margin-left:auto;display:flex;gap:18px;white-space:nowrap}
+.start #foot .problems{display:none}
+#oops{position:absolute;z-index:6;left:50%;top:26vh;width:min(420px,calc(100% - 32px));transform:translateX(-50%);padding:24px;background:var(--ink);text-align:center}
+#oops button{margin-top:16px;min-height:46px;padding:0 22px}
+
+#order{margin:auto;width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:0;padding:22px;color:var(--ink);text-align:center}
+#order::backdrop{background:#1b1d1cb3}
+#order p{margin:14px 0 8px;font-weight:700}
 #order p:first-child{margin-top:0}
-#order small{display:block;margin:14px 0 10px;font-size:14px}
+#order div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#order button{min-height:42px;padding:0 14px;background:#E6E9E7}
+#order button[aria-pressed=true],#order .done{background:var(--ink);color:#fff}
+#order .done{margin-top:14px;padding:0 26px}
 
-/* The two cafes */
-#stage{flex:1;max-height:820px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.cafe{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--dark);color:#fff}
-.sign{display:flex;align-items:baseline;justify-content:center;gap:10px;padding:4px 12px 5px;font-size:23px}
-.sign small{font:600 14px Figtree,sans-serif}
-.view{position:relative;flex:1 1 118px;overflow:hidden}
-.view>svg{position:absolute;width:100%;height:100%;overflow:visible}
-.says{height:34px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:16px;line-height:1.1;text-align:center}
-.says b{color:var(--yellow)}
-.result{position:absolute;left:10px;top:8px;padding:5px 14px 7px;border-radius:12px;background:#fff;color:var(--brown);box-shadow:0 3px 14px #48392944;font-size:15px;line-height:1.2;text-align:center}
-.result strong{display:flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(32px,3.6vw,46px);line-height:1.1}
-.result svg{width:.85em;height:.85em;flex:none}
-.good strong{color:var(--green)}.bad strong{color:var(--red)}
-
-/* What AWS does, always under its cafe */
-.aws{padding:7px 10px 9px;background:#fff;color:var(--brown);border:solid var(--dark);border-width:0 2px 2px;border-radius:0 0 14px 14px}
-.aws h3{margin-bottom:5px;font-size:14px;color:var(--dark)}
-.aws ol{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0;padding:0}
-.aws li{position:relative;min-height:43px;padding:4px 6px 5px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;line-height:1.2;text-align:center}
-.aws li+li::before{content:"→";position:absolute;left:-16px;top:50%;width:14px;margin-top:-9px;font-weight:700}
-.aws b{display:block}
-.aws .lit{border-color:var(--dark);background:var(--mint);font-weight:600}
-.aws .wrong{border-color:var(--red);background:#FBE4DC;color:var(--red);font-weight:700}
-.aws .wrong b{color:var(--brown)}
-.rows{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:4px 6px;min-height:54px;margin-top:7px;font-size:14px;line-height:1.2}
-.rows span{padding:3px 8px;border-radius:6px;background:var(--cream)}
-.rows .wrong{background:#FBE4DC;color:var(--red);font-weight:700}
-.rows .right{background:var(--mint);color:var(--green);font-weight:700}
-footer{font-size:13px;text-align:center}
-footer a{color:var(--green)}
-
-@media (max-width:899px){
-#page{gap:7px;padding:8px 10px}
-main{gap:7px}
-#top{flex-direction:column;gap:7px;text-align:center}
-#tagline{font-size:15px;text-wrap:balance}
-.playing #top{display:none}
-#strip{flex-direction:column;gap:6px;min-height:0;padding:7px 10px;text-align:center}
-#strip .choices{width:100%;gap:6px}
-#strip h2{font-size:18px}
-#strip p{font-size:14px}
-#stage{grid-template-columns:minmax(0,1fr);gap:7px;max-height:none}
-.playing main{min-height:calc(100dvh - 16px)}
-.sign{padding:1px 10px 2px;font-size:18px}
-.sign small{font-size:13px}
-.says{height:25px;font-size:14px}
-.result{top:5px;font-size:13px;padding:3px 10px 5px}
-.result strong{font-size:28px}
-.aws{padding:5px 6px 6px}
-.aws h3{display:none}
-.aws ol{gap:12px}
-.aws li{min-height:52px;padding:3px 2px;font-size:12px}
-.aws li+li::before{left:-12.5px;width:10px;font-size:11px}
-.rows{margin-top:5px;min-height:46px;gap:3px 4px;font-size:12px}
-.rows span{padding:2px 6px}
-}
-@media (max-width:899px) and (max-height:740px){.playing .view{flex-basis:80px}}
-
-/* The people */
-.view text{font-family:Figtree,sans-serif;font-weight:700}
+/* People and things that move */
 .mover{transition:transform var(--ms,0ms) linear}
 .fade{transition:opacity .2s}
 .off{opacity:0}
-.leg{transform-origin:0 -52px}
-.walking .leg{animation:step .24s infinite alternate ease-in-out}
+.floor-shadow{fill:#2A130B;opacity:.3;filter:blur(2.5px)}
+.leg{transform-origin:0 -74px}
+.walking .leg{animation:step .22s infinite alternate ease-in-out}
 .walking .leg.b{animation-direction:alternate-reverse}
-.walking .body{animation:bob .12s infinite alternate ease-in-out}
-.sitting .leg{display:none}
-.talking .head{animation:bob .15s infinite alternate ease-in-out}
-.brewing .arm{animation:brew .25s infinite alternate ease-in-out;transform-origin:14px -104px}
-.steam{opacity:0}
-.brewing-now .steam{animation:steam 1s infinite ease-out}
-.brewing-now .steam.b{animation-delay:.5s}
-.sad .smile,.frown{display:none}.sad .frown{display:inline}
-.carry{display:none}.carrying .carry{display:inline}
-@keyframes step{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
-@keyframes bob{to{transform:translateY(-3px)}}
-@keyframes brew{to{transform:rotate(-24deg)}}
-@keyframes steam{0%{opacity:0;transform:translateY(6px)}35%{opacity:.9}100%{opacity:0;transform:translateY(-34px)}}
+.talking .head{animation:nod .16s infinite alternate ease-in-out}
+.brewing .head{animation:nod .3s infinite alternate ease-in-out}
+.frown,.sad .smile{display:none}.sad .frown{display:inline}
+@keyframes step{from{transform:rotate(-15deg)}to{transform:rotate(15deg)}}
+@keyframes nod{to{transform:translateY(-2px)}}
+
+@media (min-width:900px) and (max-width:1330px){#foot nav{gap:12px}#foot .problems button{padding:0 11px}#foot{gap:8px;padding:0 16px}}
+
+@media (min-width:900px) and (max-height:720px){#start,#start .problems{gap:.9vh}#start .problems button{padding:.7vh 20px .9vh}#start h2{margin-top:.6vh}}
+
+/* Phones: one cafe above the other, each with its receipt, so both totals show together */
+@media (max-width:899px){
+:root{--text:15px}
+#page{height:auto;min-height:100dvh;overflow:visible;display:flex;flex-direction:column}
+.playing#page{height:100dvh;min-height:600px}
+#top,#start,#stage,#foot{position:static;transform:none}
+#top{height:auto;padding:8px 12px;grid-template-columns:auto 1fr;gap:3px 12px;background:var(--ink)}
+.playing h1{grid-column:1;font-size:27px;text-align:left}
+.start #top{display:block;padding:18px 14px 0}
+.start h1{margin:0;font-size:min(13vw,100px)}
+#now{grid-column:1/3;grid-row:2;text-wrap:wrap}
+.playing #score{grid-column:2;gap:0 10px}
+.playing #score .more{display:none}
+.playing #score b{font-size:25px;margin-right:4px}
+#start{width:100%;gap:10px;padding:10px 14px 18px;background:var(--ink)}
+#start h2{margin-top:8px;font-size:32px}
+#start .problems{gap:9px}
+#start .problems button{padding:10px 14px 11px;font-size:29px;box-shadow:none}
+.start #score{padding:4px 0 0}
+.change{border:2px solid #fff}
+#stage{flex:1;min-height:0;grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:3px}
+.start #stage{min-height:640px}
+.half{padding-top:0}
+.sign,.half[data-cafe=careful] .sign{justify-self:start;width:46%;min-height:0;height:78px;padding:7px 0 0 10px;text-align:left}
+.sign h2{font-size:26px}
+.sign p{font:500 14px/1.1 var(--narrow)}
+.sign .note{font-weight:700}
+.view svg,.half[data-cafe=careful] .view svg{left:0;right:auto;width:46%}
+.slot,.half[data-cafe=careful] .slot{top:0;left:auto;right:-6px;width:calc(52% + 20px);padding:0 14px 22px}
+.ink{padding:7px 10px 12px;font-size:15px;line-height:1.08;--z:5px}
+.total{padding-top:4px}
+.total strong{font-size:min(9.5dvh,84px)}
+.why{font-size:14px;line-height:1.05}
+.aws{padding:5px 8px 6px}
+.aws h3{display:none}
+.aws ol{margin-top:4px}
+.aws li{padding:7px 3px 0 0;font:500 14px/1.05 var(--narrow)}
+.aws li::before{top:-7px;width:11px;height:11px}
+#foot{height:auto;padding:8px 10px;flex-wrap:wrap;gap:6px 12px;justify-content:center}
+#foot .label{display:none}
+.start #foot .label{display:block}
+#foot .problems{width:100%;gap:6px}
+#foot .problems button{flex:1;min-height:44px;padding:2px 4px;line-height:1.05}
+.playing #foot .change,.playing #foot nav{display:none}
+#foot nav{margin:0}
+}
+@media (max-width:899px) and (max-height:760px){.playing .why{display:none}.playing .total strong{font-size:58px}}
 @media (prefers-reduced-motion:reduce){.mover,.fade{transition:none}.view *{animation:none!important}}
 </style>
 </head>
 <body>
-<div id="page">
-<header id="top">
-<div>
-<h1>Try to break my cafe</h1>
-<p id="tagline">Pick a problem. The same order goes to two cafes on real AWS: one has the bug, one has my fix. See who takes your money.</p>
-</div>
-<section id="score" aria-label="Scoreboard" hidden></section>
-</header>
-<main>
-<section id="strip" role="status"><p>Opening the cafes...</p></section>
-<div id="stage"></div>
-</main>
-<footer>No real money. The amounts come from what AWS saved. <a href="/double-tap.html">My first experiment</a> · <a href="https://github.com/koshtiakanksha/double-charged">Code on GitHub</a></footer>
+<div id="page" class="start">
+<header id="top"><p id="now" tabindex="-1"></p><h1>Try to break my cafe</h1></header>
+<section id="start" aria-label="Start here"><p id="opening">Opening the cafes...</p></section>
+<main id="stage"></main>
+<div id="oops" role="alert" hidden></div>
+<p id="said" class="sr" role="status"></p>
+<footer id="foot">
+<p class="label">No real money. The amounts come from what AWS saved.</p>
+<div class="problems"></div>
+<nav aria-label="Links"><a href="/double-tap.html">My first experiment</a><a href="https://github.com/koshtiakanksha/double-charged">Code on GitHub</a></nav>
+</footer>
 </div>
 <dialog id="order" aria-label="Change my order"></dialog>
 
@@ -157,35 +200,56 @@ const API = "https://0ookm0q86c.execute-api.us-east-1.amazonaws.com/".replace(/\
 
 // The code calls them forgetful (naive) and careful (safe). Visitors see these names.
 const CAFES = {
-  forgetful: { name: "Normal Cafe", note: "has the bug", worker: "naive", main: "#CC7A62", dark: "#8E4537", wall: "#F8DFCF" },
-  careful: { name: "My Cafe", note: "has my fix", worker: "safe", main: "#6F9C8C", dark: "#2F5D53", wall: "#E0ECE2" },
+  forgetful: { name: "Normal Cafe", note: "no protection", wall: "#A8483C", door: "#6E2A22", counter: "#8A372D" },
+  careful: { name: "My Cafe", note: "has my fix", wall: "#3F7060", door: "#254A3E", counter: "#2F5C4D" },
 };
+// wrong and right are printed on the receipt, under the total.
 const PROBLEMS = {
   twice: {
-    choice: "I tap Pay twice",
-    what: "You want one order, but you tap Pay twice. Both cafes get the same 2 taps.",
-    why: "Both taps carry the same payment key: My Cafe checks it before charging, and Normal Cafe never looks.",
+    choice: "Tap Pay twice",
+    ask: "Will you be charged two times?",
+    now: "You want one order, but you tap Pay twice.",
+    wrong: "Both taps had the same payment key. Nobody checked it.",
+    right: "Both taps had the same payment key, so they became one order.",
   },
   drop: {
-    choice: "The barista drops my order",
-    what: "You pay, then your order falls on the floor. Do you get your money back?",
-    why: "My Cafe saves every step of an order, so when something breaks after you pay, it refunds you once.",
+    choice: "Drop my order",
+    ask: "Will you get your money back?",
+    now: "You pay, then the barista drops your order.",
+    wrong: "The order broke after you paid. Nobody gave the money back.",
+    right: "The order broke after you paid, so you got one refund.",
   },
   last: {
-    choice: "Someone else wants the last croissant",
-    what: "One croissant is left. You and another customer order it at the same moment.",
-    why: "Both cafes saw one croissant, but My Cafe takes it only if it is still there, and charges after that.",
+    choice: "Fight for the last croissant",
+    ask: "Two people want it. Will both pay?",
+    now: "One croissant is left, and two people order it at the same moment.",
+    wrong: "Both of you saw one croissant. It charged both without looking again.",
+    right: "It took the croissant only if it was still there, then charged.",
   },
 };
-const LUCKY = "Normal Cafe got lucky: its two orders ran one after the other, so the second one saw an empty shelf. Try again, and it may charge both.";
+const LUCKY = "Just luck: the two orders ran one after the other. Try again, and both may pay.";
+const STEPS = [
+  ["gateway", "API Gateway", "gets your tap"],
+  ["api", "Lambda", "saves the order"],
+  ["queue", "SQS", "keeps it in line"],
+  ["worker", "Lambda", "charges you"],
+  ["db", "DynamoDB", "stores it all"],
+];
 
 const NEWS_MS = 1000;      // how often to ask AWS for news, once for both cafes
 const SLOW_MS = 3500;      // after this, say that we are waiting for AWS
 const GIVE_UP_MS = 90000;  // an SQS retry can take about a minute
-const MS_PER_STEP = 2;     // walking speed
-const TABLES = { 1: [70, 350], 2: [185, 350], 3: [300, 350], 4: [70, 452], 5: [185, 452], 6: [300, 452] };
-const DOOR = [52, 318], TILL = [430, 452], TILL_OTHER = [368, 470], DRAWER = [497, 200];
-const BARISTA_HOME = [670, 300], CASHIER = [540, 300];
+const MS_PER_STEP = 5;     // walking speed
+
+// The room. Every place is far enough from the tables, so nobody walks through one.
+// near: where you stop before you sit down, and where the barista stops with your order.
+const TABLES = {
+  1: { name: "By the door", at: [92, 512], size: 1, near: [160, 500], barista: [181, 496], spill: [190, 538] },
+  2: { name: "In the sun", at: [272, 602], size: 1.12, near: [202, 604], barista: [198, 600], spill: [188, 640] },
+  3: { name: "At the front", at: [92, 676], size: 1.16, near: [164, 670], barista: [170, 664], spill: [190, 698] },
+};
+const DOOR = [58, 392], HALL = [160, 400], TILL = [188, 462], LINE = [188, 664], DRAWER = [312, 300];
+const BARISTA_HOME = [258, 414], BARISTA_OUT = [192, 424], CASHIER = [366, 414];
 
 const $ = (selector) => document.querySelector(selector);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -207,12 +271,7 @@ function button(text, onClick, className = "") {
   element.addEventListener("click", onClick);
   return element;
 }
-
-function choices(...buttons) {
-  const element = make("div", "", "choices");
-  element.append(...buttons);
-  return element;
-}
+const many = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
 
 // ---------- Talking to AWS ----------
 
@@ -255,6 +314,7 @@ class News {
         for (const one of [...this.waiting]) {
           const orders = visit.orders.filter((order) => one.keys.includes(order.key));
           orders.shelf = visit.last_croissant;
+          orders.stock = visit.stock;
           const found = one.keys.every((key) => orders.some((order) => order.key === key));
           if (found && !orders.some((order) => one.steps.includes(order.status))) {
             this.waiting.delete(one);
@@ -273,88 +333,108 @@ class News {
   }
 }
 
-// The real scores, counted by AWS. My test robot is counted apart. Hidden if they can't be read.
+// The real score of My Cafe, counted by AWS from the saved rows. Hidden if it can't be read.
 async function showScore() {
   if (document.hidden) return;
   try {
     const { orders, double_charges, sold_twice, robot } = await call("/score");
     const mistakes = double_charges + sold_twice;
-    const list = make("dl");
-    for (const [name, number, look] of [["Orders", orders, ""], ["Mistakes", mistakes, mistakes ? "broken" : "clean"]]) {
-      const line = make("div", "", look), digits = make("dd");
-      digits.setAttribute("aria-label", number);
-      digits.append(...String(number).padStart(3, "0").split("").map((digit) => make("i", digit)));
-      line.append(make("dt", name), digits);
-      list.append(line);
+    const part = (number, word) => {
+      const span = make("span");
+      span.append(make("b", number.toLocaleString("en")), word + (number === 1 ? "" : "s"));
+      return span;
+    };
+    score.replaceChildren(make("span", "My Cafe so far:", "more"), part(orders, "order"), part(mistakes, "mistake"));
+    if (robot?.tries) {  // only after it has really run
+      score.append(make("span", `My robot tried ${robot.tries.toLocaleString("en")} time${robot.tries === 1 ? "" : "s"}. Mistakes: ${robot.mistakes.toLocaleString("en")}.`, "more robot"));
     }
-    $("#score").replaceChildren(make("h2", "My Cafe's score. Can you break it?"), list);
-    if (robot) $("#score").append(make("p", `My robot tried ${robot.tries.toLocaleString("en")} time${robot.tries === 1 ? "" : "s"}. Mistakes: ${robot.mistakes.toLocaleString("en")}.`));
-    $("#score").hidden = false;
+    score.hidden = false;
   } catch {
-    $("#score").hidden = true;
+    score.hidden = true;
   }
 }
 
 // ---------- Drawing ----------
 
-// A person, drawn with their feet at 0,0.
-const person = (id, skin, coat, hair, more = "") => `
-<g data-id="${id}" class="mover"><g class="body">
-<g class="leg"><path d="M-10 -52V-4h-8" stroke="#483929" stroke-width="13" fill="none" stroke-linejoin="round"/></g>
-<g class="leg b"><path d="M10 -52V-4h8" stroke="#483929" stroke-width="13" fill="none" stroke-linejoin="round"/></g>
-<path d="M-27 -46V-92q0-26 27-26t27 26V-46Z" fill="${coat}"/>
-${more}
-<g class="arm"><path d="M20 -100q22 14 14 34" fill="none" stroke="${skin}" stroke-width="11" stroke-linecap="round"/>
-<g class="carry" transform="translate(38 -62)"></g></g>
-<g class="head"><circle cy="-138" r="24" fill="${skin}"/>${hair}
-<circle cx="-8" cy="-137" r="2.8" fill="#483929"/><circle cx="8" cy="-137" r="2.8" fill="#483929"/>
-<path class="smile" d="M-8 -127q8 7 16 0" fill="none" stroke="#483929" stroke-width="2.5" stroke-linecap="round"/>
-<path class="frown" d="M-8 -122q8 -8 16 0" fill="none" stroke="#483929" stroke-width="2.5" stroke-linecap="round"/></g>
-</g></g>`;
+const PEOPLE = {
+  customer: { skin: "#B97A52", top: "#D9A53A", legs: "#3A4152", hair: "#3B221A", cut: "bob" },
+  other: { skin: "#7A4A31", top: "#4F7391", legs: "#2E2B2B", hair: "#C9C4BC", cut: "short" },
+  cashier: { skin: "#E6B08C", top: "#5B5A7D", legs: "#2E2B2B", hair: "#94472A", cut: "bob", apron: true },
+  barista: { skin: "#8E5636", top: "#ECE8DF", legs: "#2E2B2B", hair: "#241A17", cut: "bun", apron: true },
+};
+const HAIR = {
+  bob: '<path d="M-14 -138c-3-15 3-25 14-25s17 10 14 25c-1 4-4 5-5 2l-1-9c-6 0-12-3-15-7-1 5-2 9-3 14-1 4-3 4-4 0Z"/>',
+  short: '<path d="M-13 -146c-1-11 4-17 13-17s14 6 13 17c-2-5-4-7-6-8-5 1-10 1-14 0-3 1-5 3-6 8Z"/>',
+  bun: '<circle cy="-165" r="6.5"/><path d="M-13 -145c-1-11 4-17 13-17s14 6 13 17c-3-6-7-9-13-9s-10 3-13 9Z"/>',
+};
+const MOUTH = 'fill="none" stroke="#2B1C17" stroke-width="1.6" stroke-linecap="round"';
 
-const tableDrawing = ([number, [x, y]]) => `
-<g data-table="${number}" transform="translate(${x} ${y})">
-<path d="M0 0V46M-20 48h40" stroke="#7A4E31" stroke-width="7" stroke-linecap="round"/>
-<ellipse rx="46" ry="15" fill="#C68B5E" stroke="#7A4E31" stroke-width="3"/>
-<text y="38" x="30" text-anchor="middle" font-size="22" fill="#483929">${number}</text>
-<g class="on-table"></g></g>`;
+// Head, body and arms. Feet are at 0,0.
+const upperBody = ({ skin, top, hair, cut, apron }, colour, armPaths, hands) => `
+<path d="M-5 -134h10v12h-10Z" fill="${skin}"/><path d="M-5 -131q5 5 10 0v4q-5 4-10 0Z" fill="#0003"/>
+<path d="M-8 -126h16q12 1 13 13l-3 45q-18 6-36 0l-3-45q1-12 13-13Z" fill="${top}"/>
+<path d="M4 -126h4q12 1 13 13l-3 45q-6 2-12 2.5q5-30-2-60.5Z" fill="#0002"/>
+${apron ? `<path d="M-9 -112h18v14h5v34q-14 4-28 0v-34h5Z" fill="${colour}"/>` : ""}
+${armPaths.map((d) => `<path d="${d}" fill="none" stroke="${top}" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}
+${hands.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.8" fill="${skin}"/>`).join("")}
+<g class="head"><ellipse cy="-146" rx="12" ry="14.5" fill="${skin}"/><path d="M4 -160q8 4 8 14t-7 13q5-12-1-27Z" fill="#0002"/>
+<g fill="${hair}">${HAIR[cut]}</g><g fill="#2B1C17"><circle cx="-4.6" cy="-145" r="1.5"/><circle cx="4.6" cy="-145" r="1.5"/></g>
+<path class="smile" d="M-4 -138.5q4 4 8 0" ${MOUTH}/><path class="frown" d="M-4 -136.5q4 -4 8 0" ${MOUTH}/></g>`;
+
+const standing = (id, colour, size = 1) => {
+  const p = PEOPLE[id];
+  return `<g data-id="${id}" class="mover"><g class="fade${id === "customer" || id === "other" ? " off" : ""}"><g transform="scale(${size})">
+<ellipse class="floor-shadow" cx="8" cy="1" rx="34" ry="7"/>
+<g class="leg"><path d="M-15 -74h14l-1 69h-10Z" fill="${p.legs}"/><path d="M-15 -1q0-7 7-7h5v7Z" fill="#1E1715"/></g>
+<g class="leg b"><path d="M1 -74h14l-3 69h-10Z" fill="${p.legs}"/><path d="M15 -1q0-7-7-7h-5v7Z" fill="#1E1715"/></g>
+${upperBody(p, colour, ["M-17 -117L-23 -92L-20 -72", "M17 -117L23 -92L20 -72"], [[-20, -67], [20, -67]])}
+<g class="carry off" transform="translate(21 -66)"></g></g></g></g>`;
+};
+
+const sitting = (id) => `<g data-seat="${id}" class="fade off">
+<path d="M-13 -40h11v36h-9ZM2 -40h11l-2 36h-9Z" fill="${PEOPLE[id].legs}"/>
+<g transform="translate(0 38)">${upperBody(PEOPLE[id], "", ["M-17 -117L-25 -98L-13 -90", "M17 -117L25 -98L13 -90"], [[-9, -90], [9, -90]])}</g></g>`;
+
+// A round table, with a chair behind it. Someone can sit there.
+const tableDrawing = ([number, { at: [x, y], size }]) => `
+<g data-table="${number}" transform="translate(${x} ${y}) scale(${size})"><ellipse class="floor-shadow" cx="12" cy="3" rx="52" ry="11"/>
+<path d="M-15 -84q15-7 30 0v36h-30Z" fill="#5A3524"/><path d="M-17 -34h34v5h-34ZM-15 -30h4v26h-4ZM11 -30h4v26h-4Z" fill="#4A2A1C"/>
+${sitting("customer")}${sitting("other")}
+<path d="M-3 -50h6v48h-6Z" fill="#2A211E"/><ellipse rx="17" ry="4.5" fill="#2A211E"/>
+<ellipse cy="-49" rx="36" ry="9.5" fill="#6B3F28"/><ellipse cy="-52" rx="36" ry="9.5" fill="#A86B43"/><ellipse cx="-6" cy="-53.5" rx="24" ry="5" fill="#fff" opacity=".12"/>
+<g class="on-table" transform="translate(0 -51)"></g></g>`;
 
 // One item from the menu, standing on 0,0.
 function goods(item, x = 0) {
-  const outline = 'stroke="#483929" stroke-width="2.5" stroke-linejoin="round"';
   const drawings = {
-    croissant: `<path d="M-19 -2q-3-19 19-20q22 1 19 20q-8-9-19-9t-19 9Z" fill="#E0A050" ${outline}/><path d="M-7 -20l2 9M7 -20l-2 9" ${outline}/>`,
-    muffin: `<path d="M-11 -13h22l-4 13h-14Z" fill="#8E5B3A" ${outline}/><path d="M-15 -12q0-14 15-14t15 14Z" fill="#E0A050" ${outline}/>`,
+    croissant: '<path d="M-12 -1c-2-9 5-12 12-12s14 3 12 12c-4-5-8-5-12-5s-8 0-12 5Z" fill="#D08B3C"/><path d="M-4 -12l1.5 6M4 -12l-1.5 6" stroke="#8A5320" stroke-width="1.5"/>',
+    muffin: '<path d="M-7 -9h14l-2 9h-10Z" fill="#7A4A2E"/><path d="M-10 -8q0-10 10-10t10 10Z" fill="#D08B3C"/>',
   };
-  return `<g transform="translate(${x} 0)">${drawings[item] || `<path d="M-12 -26h24l-4 26h-16Z" fill="#fff" ${outline}/>`}</g>`;
+  return `<g transform="translate(${x} 0)">${drawings[item] || '<ellipse cx="3" cy="1" rx="9" ry="2.5" fill="#0003"/><path d="M-6 -15h12l-2 15h-8Z" fill="#fff"/><path d="M2 -15h4l-2 15h-3Z" fill="#0002"/><path d="M-7 -17h14v3h-14Z" fill="#4B2E22"/>'}</g>`;
 }
 
-const scene = ({ main, dark, wall }) => `
-<svg viewBox="0 90 800 430" aria-hidden="true">
-<rect x="-1000" y="-900" width="2800" height="1200" fill="${wall}"/><rect x="-1000" y="300" width="2800" height="1200" fill="#D9AE88"/>
-<path d="M-1000 355H1800M-1000 410H1800M-1000 465H1800" stroke="#C49670" stroke-width="2"/>
-<rect x="14" y="118" width="78" height="184" rx="6" fill="${dark}"/><rect x="24" y="130" width="58" height="80" rx="4" fill="#DDEFF0"/><circle cx="80" cy="232" r="5" fill="#F3CF8A"/>
-<rect x="150" y="122" width="120" height="96" rx="6" fill="#DDEFF0" stroke="#fff" stroke-width="8"/><path d="M210 122v96" stroke="#fff" stroke-width="6"/>
-<rect x="610" y="130" width="170" height="8" fill="${dark}"/><path d="M626 130v-22h20v22ZM656 130v-22h20v22ZM700 130v-30h24v30ZM740 130v-22h22v22Z" fill="#fff" stroke="#483929" stroke-width="2"/>
-${person("barista", "#A46A45", "#F3CF8A", '<path d="M-25 -140q0-26 25-26t25 26q-10-12-25-12t-25 12Z" fill="#33261F"/><circle cy="-168" r="9" fill="#33261F"/>', '<path d="M-15 -100h30v54h-30Z" fill="#fff"/>')}
-${person("cashier", "#F0C3A0", "#8583B0", '<path d="M-26 -132q-4-34 26-34t26 34q-8-18-26-18t-26 18Z" fill="#A4572F"/>', '<path d="M-15 -100h30v54h-30Z" fill="#fff"/>')}
-<rect x="450" y="252" width="1350" height="108" fill="${main}"/><rect x="438" y="240" width="1362" height="16" rx="4" fill="#A9714A"/>
-<path d="M462 240l6-18h58l6 18Z" fill="#483929"/><rect x="458" y="176" width="78" height="48" rx="6" fill="#483929"/><rect x="463" y="181" width="68" height="38" rx="3" fill="#DDEFF0"/><text data-id="till" x="497" y="209" text-anchor="middle" font-size="27" fill="#483929">$0</text>
-<g data-id="machine"><rect x="712" y="170" width="76" height="70" rx="8" fill="#C5CAC8"/><rect x="712" y="170" width="76" height="18" rx="6" fill="${dark}"/><path d="M738 196h24v10h-24Z" fill="#483929"/><path d="M740 214h20l-3 24h-14Z" fill="#fff" stroke="#483929" stroke-width="2"/>
-<circle class="steam" cx="742" cy="166" r="9" fill="#fff"/><circle class="steam b" cx="760" cy="166" r="7" fill="#fff"/></g>
-<g data-id="last-one" class="fade off"><rect x="574" y="226" width="62" height="14" rx="3" fill="#fff" stroke="#483929" stroke-width="2"/><g transform="translate(605 228)">${goods("croissant")}</g><text x="605" y="284" text-anchor="middle" font-size="24" fill="#fff">1 left</text></g>
-<g data-id="other-fade" class="fade off">${person("other", "#8F5B3C", "#6E93B5", '<path d="M-25 -134q-2-32 25-32t25 32q-10-10-25-10t-25 10Z" fill="#D8D3CC"/>')}</g>
-${person("customer", "#C98D64", "#E0B257", '<path d="M-25 -128q-8-38 25-38t25 34q-12-2-22-12-10 10-20 10Z" fill="#5A3222"/>')}
-${Object.entries(TABLES).map(tableDrawing).join("")}
-<g data-id="spill" class="fade off"><ellipse rx="42" ry="10" fill="#5A3222" stroke="#fff" stroke-width="1.5"/><path d="M-20 -6l14-14 8 12ZM8 -4l16-10 4 12Z" fill="#fff" stroke="#483929" stroke-width="2"/></g>
-<g data-id="falling" class="mover off"></g>
-<g data-id="money" class="mover off"><circle r="32" fill="#F3CF8A" stroke="#8A6420" stroke-width="3"/><text data-id="money-text" y="10" text-anchor="middle" font-size="28" fill="#483929"></text></g>
-</svg>`;
+const boards = Array.from({ length: 23 }, (_, i) => `M${205 + (i - 11) * 75} 372L${205 + (i - 11) * 190} 800`).join("");
 
-const ICONS = {
-  good: '<svg viewBox="0 0 40 40" role="img" aria-label="Right"><circle cx="20" cy="20" r="20" fill="#2F5D53"/><path d="M10 21l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  bad: '<svg viewBox="0 0 40 40" role="img" aria-label="Wrong"><circle cx="20" cy="20" r="20" fill="#A63F2C"/><path d="M12 12l16 16M28 12L12 28" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',
-};
+const scene = (id, { door, counter }) => `
+<svg viewBox="0 194 422 520" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
+<linearGradient id="floor-${id}" x2="0" y2="1"><stop stop-color="#B98058"/><stop offset=".5" stop-color="#8C5736"/></linearGradient>
+<linearGradient id="sky-${id}" x2="0" y2="1"><stop stop-color="#A9CBD8"/><stop offset="1" stop-color="#EAF1EC"/></linearGradient>
+<linearGradient id="front-${id}" x2="0" y2="1"><stop stop-color="#0000"/><stop offset="1" stop-color="#0004"/></linearGradient></defs>
+<path d="M-1400 372H1900V1100H-1400Z" fill="url(#floor-${id})"/><path d="${boards}M-1400 405H1900M-1400 455H1900M-1400 530H1900M-1400 640H1900" stroke="#5B3019" stroke-opacity=".28" stroke-width="1.5" fill="none"/>
+<path d="M-1400 361H1900V372H-1400Z" fill="#fff3"/><path d="M-1400 372H1900V384H-1400Z" fill="#0002"/>
+<path d="M18 200h80v172h-80Z" fill="#fff3"/><path d="M23 205h70v167h-70Z" fill="${door}"/><path d="M33 217h50v66h-50Z" fill="url(#sky-${id})"/><path d="M33 297h50v62h-50Z" fill="#0002"/><circle cx="85" cy="292" r="3.5" fill="#E9C27C"/>
+<path d="M118 200h84v92h-84Z" fill="#fff"/><path d="M124 206h72v80h-72Z" fill="url(#sky-${id})"/><path d="M124 268q18-14 36-5t36-6v29h-72Z" fill="#7FA08A"/><path d="M158 206h4v80h-4ZM124 244h72v3h-72Z" fill="#fff"/><path d="M113 291h94v7h-94Z" fill="#fff"/>
+<path d="M124 384h72l170 236h-130Z" fill="#FFE9BE" opacity=".3"/><path d="M160 384h4l138 236h-7Z" fill="#8C5736" opacity=".28"/>
+<g data-id="spill" class="fade off"><path d="M-30 0c2-8 16-6 23-8s26-2 32 4 5 10-7 11-20 3-30 1-20-2-18-8Z" fill="#3E2318"/><path d="M-20 -3l9-10 8 8-7 5ZM8 -2l12-7 3 8-9 3Z" fill="#fff"/></g>
+<g data-id="floor">${standing("cashier", counter, 0.92)}${standing("barista", counter, 0.92)}
+<g data-id="counter"><ellipse class="floor-shadow" cx="330" cy="440" rx="125" ry="12"/>
+<path d="M226 340h184v98h-184Z" fill="${counter}"/><path d="M226 340h184v98h-184Z" fill="url(#front-${id})"/><path d="M218 330h198v12h-198Z" fill="#D29A6B"/><path d="M226 342h184v6h-184Z" fill="#0003"/>
+<g transform="translate(312 331) scale(.8)"><path d="M-26 0l4-13h44l4 13Z" fill="#2A2523"/><path d="M-27 -47h54v32h-54Z" fill="#2A2523"/><path d="M-23 -43h46v24h-46Z" fill="#D8E6DD"/><text data-id="till" y="-25" text-anchor="middle" font-size="21" font-weight="700" fill="#1F2A25">$0</text></g>
+<g data-id="last-one" class="fade off"><path d="M250 366h134v44h-134Z" fill="#fff"/><g transform="translate(272 397)">${goods("croissant")}</g><text x="332" y="396" text-anchor="middle" font-size="23" font-weight="700" fill="#1B1D1C">only 1 left</text></g></g>
+${Object.entries(TABLES).map(tableDrawing).join("")}${standing("other")}${standing("customer")}</g>
+<g data-id="falling" class="mover off"></g>
+<g data-id="money" class="mover off"><circle r="22" fill="#F6C667" stroke="#8A6420" stroke-width="2"/><text data-id="money-text" y="8" text-anchor="middle" font-size="23" font-weight="700" fill="#1B1D1C"></text></g>
+</svg>`;
 
 // ---------- One cafe ----------
 
@@ -363,25 +443,27 @@ class Cafe {
     this.id = id;
     this.careful = id === "careful";
     this.look = CAFES[id];
-    this.at = {};  // where everyone is now
-    this.element = make("article", "", "cafe");
+    this.at = { counter: [0, 438] };  // where everyone is now
+    this.seated = {};
+    this.element = make("section", "", "half");
     this.element.dataset.cafe = id;
-    this.element.style.setProperty("--dark", this.look.dark);
-    this.view = make("div", "", "view");
-    this.view.innerHTML = scene(this.look);
-    this.says = make("p", "Pick a problem to start.", "says");
-    const sign = make("h2", this.look.name, "sign");
-    sign.append(make("small", this.look.note));
-    this.element.append(sign, this.view, this.says);
-    this.place("barista", BARISTA_HOME);
+    this.element.style.setProperty("--wall", this.look.wall);
+    this.element.innerHTML = `<div class="sign"><h2>${this.look.name}</h2><p class="note">${this.look.note}</p><p class="says"></p></div>
+<div class="view">${scene(id, this.look)}</div><div class="slot"><div class="paper"><div class="ink"></div></div></div>
+<div class="aws"><h3>What happens on AWS</h3><ol>${STEPS.map(([step, name, job]) => `<li data-step="${step}"><b>${name}</b><span>${job}</span></li>`).join("")}</ol></div>`;
+    this.view = this.element.querySelector(".view");
+    this.says = this.element.querySelector(".says");
+    this.paper = this.element.querySelector(".paper");
+    for (const [number, { at }] of Object.entries(TABLES)) this.at["table" + number] = at;
     this.place("cashier", CASHIER);
+    this.place("barista", BARISTA_HOME);
     this.place("customer", DOOR);
     this.place("other", DOOR);
-    this.drawLog();
   }
 
   part(id) { return this.view.querySelector(`[data-id="${id}"]`); }
   table(number) { return this.view.querySelector(`[data-table="${number}"]`); }
+  seat(id, number) { return this.table(number).querySelector(`[data-seat="${id}"]`); }
 
   place(id, [x, y], ms = 0) {
     const element = this.part(id);
@@ -391,23 +473,53 @@ class Cafe {
     return wait(calm.matches ? 0 : ms);
   }
 
+  // Whoever stands lower on the floor is closer to us, so they are drawn on top.
+  toDepth(id, y) {
+    const mine = this.part(id);
+    const next = [...this.part("floor").children].find((el) =>
+      el !== mine && this.at[el.dataset.id || "table" + el.dataset.table][1] > y);
+    if (next !== mine.nextElementSibling) this.part("floor").insertBefore(mine, next || null);
+  }
+
   async walk(id, ...stops) {
     this.part(id).classList.add("walking");
     for (const stop of stops) {
-      await this.place(id, stop, Math.hypot(stop[0] - this.at[id][0], stop[1] - this.at[id][1]) * MS_PER_STEP);
+      const from = this.at[id];
+      this.toDepth(id, Math.max(stop[1], from[1]));
+      this.part(id).getBoundingClientRect();  // start from here, also after a change of depth
+      await this.place(id, stop, Math.hypot(stop[0] - from[0], stop[1] - from[1]) * MS_PER_STEP);
     }
+    this.toDepth(id, this.at[id][1]);
     this.part(id).classList.remove("walking");
   }
 
-  // One line under the cafe. The person who speaks moves.
+  async enter(id, ...stops) {
+    this.part(id).firstElementChild.classList.remove("off");
+    await this.walk(id, HALL, TILL, ...stops);
+  }
+
+  async sit(id, number) {
+    const { near } = TABLES[number];
+    await this.walk(id, near);
+    this.part(id).firstElementChild.classList.add("off");
+    this.seat(id, number).classList.remove("off");
+    this.seated[id] = number;
+    if (this.part(id).classList.contains("sad")) this.sad(id);
+  }
+
+  sad(id) {
+    this.part(id).classList.add("sad");
+    if (this.seated[id]) this.seat(id, this.seated[id]).classList.add("sad");
+  }
+
+  happy(id) { this.view.querySelectorAll(`[data-id="${id}"],[data-seat="${id}"]`).forEach((el) => el.classList.remove("sad")); }
+
+  // One line under the name. The person who speaks moves.
   async say(who, text, ms = 0) {
     this.view.querySelectorAll(".talking").forEach((el) => el.classList.remove("talking"));
-    const id = { Cashier: "cashier", Barista: "barista", You: "customer", Other: "other" }[who];
-    if (id) this.part(id).classList.add("talking");
-    const line = make("span");
-    if (who) line.append(make("b", who + ": "));
-    line.append(text);
-    this.says.replaceChildren(line);
+    const id = { Cashier: "cashier", Barista: "barista", You: "customer", "Other customer": "other" }[who];
+    if (id) (this.seated[id] ? this.seat(id, this.seated[id]) : this.part(id)).classList.add("talking");
+    this.says.textContent = who ? `${who}: ${text}` : text;
     await wait(ms);
   }
 
@@ -432,72 +544,119 @@ class Cafe {
     money.classList.add("off");
   }
 
-  overHead(id) { return [this.at[id][0], this.at[id][1] - 195]; }
+  overHead(id) {
+    const [x, y] = this.seated[id] ? TABLES[this.seated[id]].at : this.at[id];
+    return [x, y - (this.seated[id] ? 150 : 185)];
+  }
   setTill(amount) { this.part("till").textContent = "$" + amount; }
 
-  async sit(id, table) {
-    const [x, y] = TABLES[table];
-    this.table(table).before(id === "other" ? this.part("other-fade") : this.part(id));
-    await this.walk(id, [x, y + 52]);
-    this.part(id).classList.add("sitting");
+  carry(item) {
+    const hands = this.part("barista").querySelector(".carry");
+    hands.innerHTML = item ? goods(item) : "";
+    hands.classList.toggle("off", !item);
   }
 
-  brew(on) {
-    this.part("barista").classList.toggle("brewing", on);
-    this.part("machine").classList.toggle("brewing-now", on);
+  async bring(item, number) {
+    this.carry(item);
+    await this.walk("barista", BARISTA_OUT, TILL, TABLES[number].barista);
   }
 
-  async bring(table) {
-    const [x, y] = TABLES[table];
-    this.part("barista").classList.add("carrying");
-    await this.walk("barista", [400, 300]);
-    this.table(table).before(this.part("barista"));
-    await this.walk("barista", [400, y + 40], [x + 78, y + 40]);
+  putDown(number, item, amount = 1) {
+    this.carry(null);
+    this.table(number).querySelector(".on-table").innerHTML =
+      Array.from({ length: amount }, (_, i) => goods(item, (i * 2 - amount + 1) * 10)).join("");
   }
 
-  putDown(table, item, amount = 1) {
-    this.part("barista").classList.remove("carrying");
-    this.table(table).querySelector(".on-table").innerHTML =
-      Array.from({ length: amount }, (_, i) => goods(item, (i * 2 - amount + 1) * 18)).join("");
+  // ---------- What AWS did. Only called after AWS has answered. ----------
+
+  log(step, text, wrong = false) {
+    const element = this.element.querySelector(`[data-step="${step}"]`);
+    element.querySelector("span").textContent = text;
+    element.className = wrong ? "fault" : "lit";
   }
 
-  sad(id) { this.part(id).classList.add("sad"); }
+  logRows(orders) {
+    const rows = orders.reduce((total, o) => total + 1 + (o.charged + o.refunded) / o.price, 0);
+    this.log("db", many(rows, "row") + " saved");
+  }
+
+  // ---------- The receipt: the rows that AWS really saved ----------
+
+  receiptLines(orders, finished) {
+    const lines = [];
+    let charges = 0;
+    for (const order of orders) {
+      const extra = order.charged > 0 && charges > 0;
+      const owner = this.plan.problem !== "last" ? "Order" : order.key === this.myKey ? "Your order" : "Their order";
+      lines.push([`${owner} ${short(order.order_id)}`, order.status.replace("_", " "), extra || ["missing", "dropped"].includes(order.status)]);
+      if (!order.charged) lines.push(["Charge", "none"]);
+      for (let paid = order.charged; paid > 0; paid -= order.price) lines.push(["Charge", "$" + order.price, ++charges > 1]);
+    }
+    if (this.secondTapWasSame) lines.push(["Second tap", "same order"], ["Second charge", charges > 1 ? "$" + orders[0].price : "none", charges > 1]);
+    if (!finished) return lines;
+    const refunded = sum(orders, "refunded");
+    lines.push(refunded ? ["Refund", "-$" + refunded] : ["Refunds", "none", orders.some((o) => ["missing", "dropped"].includes(o.status))]);
+    const item = this.plan.order.item;
+    if (this.id in orders.shelf) lines.push(["Croissants left", String(orders.shelf[this.id]), orders.shelf[this.id] < 0]);
+    else lines.push([`${capital(item)}s left`, this.careful ? String(orders.stock[item]) : "not counted"]);
+    return lines;
+  }
+
+  // Prints what is new: the paper moves down by exactly that much.
+  async print(orders, result) {
+    const before = this.paper.offsetHeight;
+    const list = make("ul");
+    for (const [what, value, wrong] of this.receiptLines(orders, Boolean(result))) {
+      const line = make("li", "", wrong ? "wrong" : "");
+      line.append(make("span", what), make("span", value));
+      list.append(line);
+    }
+    this.paper.firstElementChild.replaceChildren(list);
+    if (result) {
+      const total = make("p", result.label, "total " + (result.ok ? "right" : "wrong"));
+      total.append(make("strong", "$" + result.amount));
+      this.paper.firstElementChild.append(total, make("p", result.why, "why"));
+    }
+    if (calm.matches) return;
+    const grow = this.paper.offsetHeight - before;
+    await this.paper.animate([{ transform: `translateY(${-grow}px)` }, { transform: "none" }],
+      { duration: result ? 900 : 500, easing: `steps(${result ? 18 : 10})` }).finished;
+  }
 
   // ---------- The stories ----------
 
   // Pay twice, or a dropped order.
   async playOrder() {
     const { problem, order, table, visitId, ready } = this.plan;
-    const key = crypto.randomUUID();
+    const key = this.myKey = crypto.randomUUID();
     const pay = () => call(`/visits/${visitId()}/orders`, {
       table, item: order.item, options: order.options, cafe: this.id, key,
       surprise: problem === "drop" ? "kitchen accident" : "none",
     });
-    this.view.querySelectorAll('[data-id="barista"] .carry,[data-id="falling"]').forEach((el) => { el.innerHTML = goods(order.item); });
 
     this.say("You", `One ${order.item}, please.`);
-    await Promise.all([this.walk("customer", TILL), ready]);
+    await Promise.all([this.enter("customer"), ready]);
     this.part("till").textContent = "...";
     this.say("You", `Here is $${order.price}.`);
     const first = await pay();
-    this.log("gateway", "1 tap");
+    this.log("gateway", "1 tap in");
     this.log("api", "1 order saved");
     this.log("queue", "1 message");
     if (problem === "twice") {
       await this.say("You", "Did it work? I'll tap again.", 700);
       const second = await pay();
-      const same = second.order_id === first.order_id;
-      this.log("gateway", "2 taps, same key");
-      this.log("api", same ? "same key, 1 order" : "2 orders saved", !same);
+      this.secondTapWasSame = second.order_id === first.order_id;
+      this.log("gateway", "2 taps in");
+      this.log("api", this.secondTapWasSame ? "1 order saved" : "2 orders saved", !this.secondTapWasSame);
       this.log("queue", "2 messages");
     }
 
     // Every coin that flies here is a charge that AWS really saved.
     const paid = await this.news(["placed", "reserved"], [key]);
     const charges = Math.round(sum(paid, "charged") / order.price);
-    const chargeText = !charges ? "no charge" : charges === 1 ? "1 charge" : `${charges} charges`;
-    this.log("worker", chargeText, charges > 1);
-    this.showRows(paid);
+    this.log("worker", charges ? many(charges, "charge") : "no charge", charges > 1);
+    this.logRows(paid);
+    this.print(paid);
     for (let i = 1; i <= charges; i++) {
       if (i > 1) this.say("Cashier", `Another order? $${order.price} more!`);
       await this.moveMoney(this.overHead("customer"), DRAWER, order.price);
@@ -509,50 +668,49 @@ class Cafe {
     const done = this.news(["placed", "reserved", "paid"], [key]);
     done.catch(() => {});  // handled below, when we wait for it
     await this.sit("customer", table);
-    this.brew(true);
+    this.part("barista").classList.add("brewing");
     const orders = await done;
-    this.brew(false);
+    this.part("barista").classList.remove("brewing");
 
     const made = orders.filter((o) => o.status === "made");
-    const broken = orders.some((o) => ["dropped", "refunded"].includes(o.status));
     const charged = sum(orders, "charged"), refunded = sum(orders, "refunded");
-    if (broken) this.log("worker", refunded ? "1 refund" : "no refund", refunded < charged);
-    this.showRows(orders);
+    const kept = charged - refunded;
+    const finish = (ok, label) => ({ orders, ok, amount: kept, label: ok ? "Charged correctly" : label, why: PROBLEMS[problem][ok ? "right" : "wrong"] });
 
-    if (broken) {
+    if (orders.some((o) => ["dropped", "refunded"].includes(o.status))) {
       this.say("Barista", "Here it comes!");
-      await this.bring(table);
-      await this.dropIt(table, charged, refunded);
-      return refunded === charged
-        ? { ok: true, amount: 0, text: `$${charged} paid, $${refunded} back` }
-        : { ok: false, amount: charged - refunded, text: "paid for nothing" };
+      await this.bring(order.item, table);
+      await this.dropIt(order.item, table, refunded, kept);
+      this.log("worker", refunded ? many(refunded / order.price, "refund") : "no refund", kept !== 0);
+      this.logRows(orders);
+      return finish(kept === 0, "Paid for nothing");
     }
+    this.logRows(orders);
     if (!made.length) {
       this.sad("customer");
       this.say("Cashier", "Sorry, sold out. You were not charged.");
-      return { ok: !charged, amount: charged, text: "sold out" };
+      return finish(!kept, "Paid for nothing");
     }
     this.say("Barista", made.length > 1 ? `${made.length} orders, coming up!` : "Here it comes!");
-    await this.bring(table);
+    await this.bring(order.item, table);
     this.putDown(table, order.item, made.length);
     made.forEach((o) => call(`/visits/${visitId()}/orders/${o.order_id}/pickup`, {}).catch(() => {}));
-    if (charged > order.price) this.sad("customer");
-    this.say("You", charged > order.price ? "I only wanted one!" : "Lovely, thank you!");
-    return charged > order.price
-      ? { ok: false, amount: charged, text: charges === 2 ? "charged twice" : `charged ${charges} times` }
-      : { ok: true, amount: charged, text: "charged once" };
+    if (kept > order.price) this.sad("customer");
+    this.say("You", kept > order.price ? "I only wanted one!" : "Lovely, thank you!");
+    return finish(kept === order.price, charges === 2 ? "Charged twice" : `Charged ${charges} times`);
   }
 
-  async dropIt(table, charged, refunded) {
-    const x = TABLES[table][0] + 114, y = TABLES[table][1] + 40;
-    this.part("barista").classList.remove("carrying");
-    this.place("falling", [x, y - 62]);
+  async dropIt(item, number, refunded, kept) {
+    const [x, y] = TABLES[number].spill, [handX, handY] = this.at.barista;
+    this.carry(null);
+    this.part("falling").innerHTML = goods(item);
+    this.place("falling", [handX + 20, handY - 60]);
     this.part("falling").getBoundingClientRect();
     this.part("falling").classList.remove("off");
     this.say("Barista", "Oh no!");
-    await this.place("falling", [x, y + 14], 250);
+    await this.place("falling", [x, y], 260);
     this.part("falling").classList.add("off");
-    this.part("spill").setAttribute("transform", `translate(${x} ${y + 14}) scale(1.35)`);
+    this.part("spill").setAttribute("transform", `translate(${x} ${y})`);
     this.part("spill").classList.remove("off");
     this.sad("customer");
     this.sad("barista");
@@ -560,8 +718,8 @@ class Cafe {
     if (!refunded) return this.say("Barista", "Oops. Next customer, please!", 600);
     this.say("Cashier", `So sorry! Here is your $${refunded} back.`);
     await this.moveMoney(DRAWER, this.overHead("customer"), refunded);
-    this.setTill(charged - refunded);
-    this.part("customer").classList.remove("sad");
+    this.setTill(kept);
+    this.happy("customer");
   }
 
   // Two customers, one croissant. Both orders really go to AWS at the same time.
@@ -569,31 +727,30 @@ class Cafe {
     const { order, table, otherTable, visitId, ready } = this.plan;
     const people = [
       { who: "You", id: "customer", key: crypto.randomUUID(), table },
-      { who: "Other", id: "other", key: crypto.randomUUID(), table: otherTable },
+      { who: "Other customer", id: "other", key: crypto.randomUUID(), table: otherTable },
     ];
+    this.myKey = people[0].key;
     const personOf = (o) => people.find((p) => p.key === o.key);
     const keys = people.map((p) => p.key);
-    const owner = (o) => o.key === people[0].key ? "Your order" : "Their order";
-    this.part("barista").querySelector(".carry").innerHTML = goods("croissant");
+    const inOrder = (orders) => orders.sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
     this.part("last-one").classList.remove("off");
-    this.part("other-fade").classList.remove("off");
 
     this.say("You", "The last croissant, please!");
-    const arrive = Promise.all([this.walk("customer", TILL), wait(350).then(() => this.walk("other", TILL_OTHER))]);
-    await Promise.all([arrive, ready]);
+    await Promise.all([this.enter("other", LINE), wait(1000).then(() => this.enter("customer")), ready]);
     this.part("till").textContent = "...";
-    this.say("Other", "No, that one is mine!");
+    this.say("Other customer", "No, that one is mine!");
     const saved = await Promise.all(people.map((p) => call(`/visits/${visitId()}/orders`, {
       table: p.table, item: "croissant", options: {}, cafe: this.id, key: p.key, surprise: "last croissant",
     })));
-    this.log("gateway", "2 taps at once");
-    this.log("api", `${new Set(saved.map((o) => o.order_id)).size} orders saved`);
+    this.log("gateway", "2 taps in");
+    this.log("api", many(new Set(saved.map((o) => o.order_id)).size, "order") + " saved");
     this.log("queue", "2 messages");
 
-    const paid = await this.news(["placed", "reserved"], keys);
+    const paid = inOrder(await this.news(["placed", "reserved"], keys));
     const charged = paid.filter((o) => o.charged);
-    this.log("worker", charged.length > 1 ? `${charged.length} charges` : "1 charge", charged.length > 1);
-    this.showRows(paid, owner);
+    this.log("worker", many(charged.length, "charge"), charged.length > 1);
+    this.logRows(paid);
+    this.print(paid);
     let total = 0;
     for (const o of charged) {
       this.say("Cashier", `$${order.price}, thank you!`);
@@ -607,17 +764,18 @@ class Cafe {
       this.sad(p.id);
       this.say("Cashier", p.id === "customer" ? "Sorry, it's gone. You were not charged." : "Sorry, it's gone. They were not charged.");
     }
-    await Promise.all(charged.map(personOf).map((p) => this.sit(p.id, p.table)));
+    // You always sit down. The other customer sits only if they paid, or keeps waiting.
+    await Promise.all([this.sit("customer", table), ...(refused.some((p) => p.id === "other") ? [] : [wait(300).then(() => this.sit("other", otherTable))])]);
 
-    const orders = await done;
-    this.showRows(orders, owner);
+    const orders = inOrder(await done);
+    this.logRows(orders);
     const winner = orders.find((o) => o.status === "made");
     const losers = orders.filter((o) => o.status === "missing").map(personOf);
     if (winner) {
       const p = personOf(winner);
       if (!refused.length) this.say("Barista", "Here is the croissant!");
       this.part("last-one").classList.add("off");
-      await this.bring(p.table);
+      await this.bring("croissant", p.table);
       this.putDown(p.table, "croissant");
       call(`/visits/${visitId()}/orders/${winner.order_id}/pickup`, {}).catch(() => {});
     }
@@ -625,65 +783,26 @@ class Cafe {
       this.sad(p.id);
       this.say(p.who, "I paid too! Where is mine?");
     }
-    const amount = sum(orders, "charged");
-    return charged.length > 1
-      ? { ok: false, amount, text: `${charged.length} people paid for one croissant` }
-      : { ok: true, amount, text: "one person paid, one got it", lucky: !this.careful };
+    const ok = charged.length === 1;
+    return {
+      orders, ok, amount: sum(orders, "charged") - sum(orders, "refunded"), label: ok ? "Charged correctly" : "Sold twice",
+      why: !ok ? PROBLEMS.last.wrong : this.careful ? PROBLEMS.last.right : LUCKY,
+    };
   }
 
   async play(plan) {
     this.plan = plan;
     const result = await (plan.problem === "last" ? this.playLastOne() : this.playOrder());
-    const card = make("div", "", "result " + (result.ok ? "good" : "bad"));
-    const amount = make("strong");
-    amount.innerHTML = result.ok ? ICONS.good : ICONS.bad;
-    amount.append("$" + result.amount);
-    card.append(amount, result.text);
-    this.view.append(card);
+    await this.print(result.orders, result);
     return result;
-  }
-
-  // ---------- The AWS panel ----------
-
-  drawLog() {
-    this.aws = make("section", "", "aws");
-    this.aws.innerHTML = `<h3>What AWS does</h3><ol>
-<li data-service="gateway"><b>API Gateway</b><span>gets your tap</span></li>
-<li data-service="api"><b>Lambda</b><span>saves the order</span></li>
-<li data-service="queue"><b>SQS</b><span>keeps it in line</span></li>
-<li data-service="worker"><b>Lambda</b><span>charges you</span></li></ol>
-<div class="rows"><b>DynamoDB</b> saves every order and charge</div>`;
-    this.element.append(this.aws);
-  }
-
-  // Only called after AWS has answered.
-  log(service, text, wrong = false) {
-    const box = this.aws.querySelector(`[data-service="${service}"]`);
-    box.querySelector("span").textContent = text;
-    box.className = wrong ? "wrong" : "lit";
-  }
-
-  // The rows that are really saved.
-  showRows(orders, name = (order) => "Order " + short(order.order_id)) {
-    const rows = [];
-    let charges = 0;
-    for (const order of orders) {
-      rows.push([`${name(order)}: ${order.status.replace("_", " ")}`, ["missing", "dropped"].includes(order.status) ? "wrong" : ""]);
-      for (let paid = order.charged; paid > 0; paid -= order.price) {
-        rows.push(++charges > 1 ? [`Extra charge $${order.price}`, "wrong"] : [`Charge $${order.price}`, ""]);
-      }
-      for (let back = order.refunded; back > 0; back -= order.price) rows.push([`Refund $${order.price}`, "right"]);
-    }
-    if (this.id in orders.shelf) {
-      const left = orders.shelf[this.id];
-      rows.push([`Croissants left: ${left}`, left < 0 ? "wrong" : ""]);
-    }
-    this.aws.querySelector(".rows").replaceChildren(make("b", "DynamoDB"), ...rows.map(([text, look]) => make("span", text, look)));
   }
 }
 
 // ---------- The page ----------
 
+const score = make("div");
+score.id = "score";
+score.hidden = true;
 let menu;
 let mine = null;  // the order, if the visitor changed it
 
@@ -715,9 +834,14 @@ function drawOrderForm() {
       change();
       drawOrderForm();
       [...form.querySelectorAll("button")].find((other) => other.textContent === text)?.focus();
-    }, "light");
+    });
     b.setAttribute("aria-pressed", pressed);
     return b;
+  };
+  const group = (title, buttons) => {
+    const row = make("div");
+    row.append(...buttons);
+    return buttons.length ? [make("p", title), row] : [];
   };
   const items = Object.entries(menu.items).map(([item, { price }]) =>
     pick(`${capital(item)} $${price}`, mine.item === item, () => { mine = { ...plainOrder(item), table: mine.table }; }));
@@ -727,46 +851,71 @@ function drawOrderForm() {
       pick(`${capital(choice)} +$${prices[choice]}`, mine.options[name] === choice,
         () => { mine.options[name] = mine.options[name] === choice ? plain : choice; }));
   });
-  const tables = [pick("Any free table", mine.table === null, () => { mine.table = null; }),
-    ...Object.keys(TABLES).map((n) => pick("Table " + n, mine.table === Number(n), () => { mine.table = Number(n); }))];
-  form.replaceChildren(make("p", "What would you like?"), choices(...items),
-    ...(extras.length ? [make("p", "Anything extra?"), choices(...extras)] : []),
-    make("p", "Where will you sit?"), choices(...tables),
-    make("small", "The last croissant story always uses a croissant."),
-    button(`Done, $${priceOf(mine)}`, () => form.close()));
+  const tables = [pick("Any table", mine.table === null, () => { mine.table = null; }),
+    ...Object.entries(TABLES).map(([n, { name }]) => pick(name, mine.table === Number(n), () => { mine.table = Number(n); }))];
+  form.replaceChildren(...group("What would you like?", items), ...group("Anything extra?", extras), ...group("Where will you sit?", tables),
+    make("p", "The croissant fight always uses a croissant and the table by the door."),
+    button(`Done, $${priceOf(mine)}`, () => form.close(), "done"));
 }
 
-function showProblems() {
-  newCafes();
-  document.body.classList.remove("playing");
-  const change = button("", () => {
+function changeButton() {
+  const label = () => mine ? `My order: ${mine.item}, $${priceOf(mine)}` : "Change my order";
+  const b = button(label(), () => {
     mine = mine || plainOrder();
     drawOrderForm();
+    $("#order").onclose = () => { b.textContent = label(); };
     $("#order").showModal();
-  }, "small");
-  const label = () => { change.textContent = mine ? `My order: ${mine.item}, $${priceOf(mine)}` : "Change my order"; };
-  $("#order").onclose = label;
-  label();
-  $("#strip").replaceChildren(make("h2", "Pick a problem"), choices(...Object.entries(PROBLEMS).map(([id, { choice }]) => {
-    const b = button(choice, () => story(id));
-    b.value = id;
-    return b;
-  })), change);
+  }, "change");
+  return b;
+}
+
+const problemButtons = (withQuestion) => Object.entries(PROBLEMS).map(([id, { choice, ask }]) => {
+  const b = button(choice, () => story(id));
+  if (withQuestion) b.append(make("small", ask));
+  b.value = id;
+  return b;
+});
+
+function showStart() {
+  newCafes();
+  $("#page").className = "start";
+  $("#now").textContent = "";
+  $("#oops").hidden = true;
+  $("#foot .label").textContent = "No real money. The amounts come from what AWS saved.";
+  $("#foot .problems").replaceChildren();
+  const problems = make("div", "", "problems");
+  problems.append(...problemButtons(true));
+  $("#start").replaceChildren(make("p", "The same order goes to two cafes on real AWS. Only one has my fix. See who takes your money."),
+    make("h2", "What should go wrong?"), problems, changeButton(), score);
+  $("#start").hidden = false;
+}
+
+function oops(message, text, action) {
+  $("#oops").replaceChildren(make("p", message), button(text, action));
+  $("#oops").hidden = false;
 }
 
 async function story(problem) {
   const cafes = newCafes();
-  document.body.classList.add("playing");  // on a phone, this hides the title so both cafes fit
-  const title = make("h2", PROBLEMS[problem].choice);
-  title.tabIndex = -1;
-  $("#strip").replaceChildren(title, make("p", PROBLEMS[problem].what));
-  title.focus({ preventScroll: true });
+  $("#page").className = "playing";
+  $("#start").hidden = true;
+  $("#oops").hidden = true;
+  $("#said").textContent = "";
+  $("#top").append(score);
+  $("#now").textContent = PROBLEMS[problem].now;
+  $("#foot .label").textContent = "Watch both cafes";
+  const buttons = problemButtons(false);
+  buttons.forEach((b) => {
+    b.disabled = true;
+    if (b.value === problem) b.setAttribute("aria-current", "true");
+  });
+  $("#foot .problems").replaceChildren(...buttons);
+  $("#now").focus({ preventScroll: true });
   scrollTo(0, 0);
 
   const order = problem === "last" ? plainOrder("croissant") : mine || plainOrder();
-  // A free table in the front row, so the results don't cover anyone.
-  const table = mine?.table || 4 + Math.floor(Math.random() * 3);
-  const otherTable = table === 4 ? 6 : 4;
+  const table = problem === "last" ? 1 : mine?.table || 1 + Math.floor(Math.random() * 3);
+  const otherTable = 2;
   let visit;
   // One visit for both cafes. It is made while the customers walk in.
   const ready = (async () => {
@@ -778,31 +927,33 @@ async function story(problem) {
   })();
   const plan = { problem, order: { ...order, price: priceOf(order) }, table, otherTable, ready, visitId: () => visit.visit_id };
 
-  const again = button("Try to break it another way", () => {
-    showProblems();
-    scrollTo(0, 0);
-    $("#strip button").focus({ preventScroll: true });
-  });
   try {
-    const [normal, my] = await Promise.all(cafes.map((cafe) => cafe.play(plan)));
-    const why = !my.ok ? "You found a real mistake in My Cafe! Please tell me on GitHub what you did."
-      : normal.lucky ? LUCKY : PROBLEMS[problem].why;
-    $("#strip").replaceChildren(make("p", why), again);
+    const results = await Promise.all(cafes.map((cafe) => cafe.play(plan)));
+    $("#said").textContent = results.map((r, i) => `${cafes[i].look.name}: ${r.label}, $${r.amount}. ${r.why}`).join(" ");
+    if (!results[1].ok) oops("You found a real mistake in My Cafe! Please tell me on GitHub what you did.", "Close", () => { $("#oops").hidden = true; });
+    $("#foot .label").textContent = "Break it another way:";
+    buttons.forEach((b) => { b.disabled = false; });
+    $("#foot .problems").append(changeButton());
     showScore();
   } catch (error) {
-    again.textContent = "Start again";
-    $("#strip").replaceChildren(make("p", error.message), again);
+    $("#foot .label").textContent = "";
+    oops(error.message, "Start again", () => {
+      showStart();
+      $("#start button").focus({ preventScroll: true });
+    });
   }
 }
 
 async function start() {
+  $("#oops").hidden = true;
   newCafes();
   showScore();
   try {
     menu = await call("/menu");
-    showProblems();
+    showStart();
   } catch (error) {
-    $("#strip").replaceChildren(make("p", error.message), button("Try again", start));
+    $("#start").replaceChildren();
+    oops(error.message, "Try again", start);
   }
 }
 
