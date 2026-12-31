@@ -2,9 +2,9 @@
 
 A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it.
 
-<!-- GIF: record one story on the live site, save it as docs/demo.gif, then replace the next line with
-![A customer taps Pay twice. The Forgetful Cafe charges twice, the Careful Cafe charges once.](docs/demo.gif) -->
-*(A short GIF of the demo goes here.)*
+[![A customer taps Pay twice for a $5 coffee. The Forgetful Cafe charges $10, and the Careful Cafe charges $5.](docs/demo.gif)](https://d93wbr7f4yw25.cloudfront.net)
+
+*Tapping Pay twice, sped up 2.5 times.*
 
 **[Try the live demo](https://d93wbr7f4yw25.cloudfront.net)**. No login, and no real money.
 

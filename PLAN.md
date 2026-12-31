@@ -4,7 +4,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 `[x]` = done, `[ ]` = to do. **(me)** = I do this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** I deploy Steps 2 to 4 myself and try them on real AWS. Automatic deploys are ready, but turned off.
+**Now:** Steps 2 to 4 are live. I play each story once on real AWS, check the GIF, and turn on automatic deploys.
 
 ## Decisions I made
 
