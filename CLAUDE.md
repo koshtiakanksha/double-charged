@@ -1,6 +1,6 @@
 # Double Charged
 
-An AWS demo that shows what happens when the same order arrives twice. The `naive` lane charges twice on purpose; the `safe` lane charges once. Do not "fix" the naive lane.
+An AWS demo that shows what happens when the same order arrives twice. The `naive` lane charges twice on purpose; the `safe` lane charges once. Do not "fix" the naive lane. Visitors see `naive` (also called `forgetful`) as "Normal Cafe", and `safe` (also called `careful`) as "My Cafe".
 
 ## How to work with me
 

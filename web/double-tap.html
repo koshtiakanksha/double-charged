@@ -72,7 +72,7 @@ svg text{font-family:Figtree,sans-serif}
 <div style="flex: 1 1 380px; min-width: 0">
 <div id="reason" hidden>
 <h2 style="margin: 0 0 12px; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.1">The notebook makes the difference</h2>
-<p style="margin: 0 0 12px; max-width: 58ch">Both cafes got the same two slips. The Forgetful Cafe treated the second one as a new coffee. The Careful Cafe found order 1 in its notebook, so it ignored the copy.</p>
+<p style="margin: 0 0 12px; max-width: 58ch">Both cafes got the same two slips. Normal Cafe treated the second one as a new coffee. My Cafe found order 1 in its notebook, so it ignored the copy.</p>
 <p style="margin: 0; max-width: 58ch">Slow pages, double taps and automatic retries can all send a real payment twice. Good payment systems check before they charge.</p>
 </div>
 <div id="teaser">
@@ -88,7 +88,7 @@ svg text{font-family:Figtree,sans-serif}
 </dl>
 </div>
 </section>
-<p style="margin: 0; padding: 16px 20px; background: #483929; color: #FFFFFF; text-align: center; font-size: 15px">Every order runs on real AWS services. No real money is charged. In the code, the Forgetful Cafe is <code>naive</code> and the Careful Cafe is <code>safe</code>. <a href="https://github.com/koshtiakanksha/double-charged" style="color: #F3CF8A">See the code on GitHub</a></p>
+<p style="margin: 0; padding: 16px 20px; background: #483929; color: #FFFFFF; text-align: center; font-size: 15px">Every order runs on real AWS services. No real money is charged. In the code, Normal Cafe is <code>naive</code> and My Cafe is <code>safe</code>. <a href="https://github.com/koshtiakanksha/double-charged" style="color: #F3CF8A">See the code on GitHub</a></p>
 </div>
 
 <script>
@@ -98,8 +98,8 @@ const PRICE = 5;
 const STEP_MS = 2200;
 
 const CAFES = [
-  { id: 'forgetful', api: 'naive', messy: 1, neat: 0, name: 'The Forgetful Cafe', habit: 'Never checks if it has seen your order before.', alt: 'The Forgetful Cafe: a barista with messy hair serves customers with no notebook on the counter', main: '#CC7A62', dark: '#8E4537', wall: '#F8DFCF', floor: '#D3A680', wood: '#A9714A', skin: '#F0C3A0', cheek: '#E39A86', hair: '#A4572F', coat: '#E0B257', pal: '#8583B0', palSkin: '#8F5B3C', signTilt: 'rotate(-2.5 300 50)' },
-  { id: 'careful', api: 'safe', messy: 0, neat: 1, name: 'The Careful Cafe', habit: 'Writes down every order number and checks it first.', alt: 'The Careful Cafe: a barista with glasses checks a notebook of order numbers before charging', main: '#6F9C8C', dark: '#2F5D53', wall: '#E0ECE2', floor: '#D3A680', wood: '#A9714A', skin: '#A46A45', cheek: '#C07A5C', hair: '#33261F', coat: '#E0B257', pal: '#6E93B5', palSkin: '#F0C3A0', signTilt: 'rotate(0 300 50)' },
+  { id: 'forgetful', api: 'naive', messy: 1, neat: 0, name: 'Normal Cafe', habit: 'Never checks if it has seen your order before.', alt: 'Normal Cafe: a barista with messy hair serves customers with no notebook on the counter', main: '#CC7A62', dark: '#8E4537', wall: '#F8DFCF', floor: '#D3A680', wood: '#A9714A', skin: '#F0C3A0', cheek: '#E39A86', hair: '#A4572F', coat: '#E0B257', pal: '#8583B0', palSkin: '#8F5B3C', signTilt: 'rotate(-2.5 300 50)' },
+  { id: 'careful', api: 'safe', messy: 0, neat: 1, name: 'My Cafe', habit: 'Writes down every order number and checks it first.', alt: 'My Cafe: a barista with glasses checks a notebook of order numbers before charging', main: '#6F9C8C', dark: '#2F5D53', wall: '#E0ECE2', floor: '#D3A680', wood: '#A9714A', skin: '#A46A45', cheek: '#C07A5C', hair: '#33261F', coat: '#E0B257', pal: '#6E93B5', palSkin: '#F0C3A0', signTilt: 'rotate(0 300 50)' },
 ];
 
 // What each barista says at steps 0 to 4.
@@ -308,7 +308,7 @@ function caption() {
   if (state.step === 3) return "Now the second slip. Watch what each barista does.";
   const [forgetful, careful] = CAFES.map(charged);
   const allRight = CAFES.every((s) => state.guesses[s.id] === charged(s));
-  return `${allRight ? "Both right! " : ""}Forgetful charged you $${forgetful} for one coffee. Careful charged $${careful}.`;
+  return `${allRight ? "Both right! " : ""}Normal Cafe charged you $${forgetful} for one coffee. My Cafe charged $${careful}.`;
 }
 
 function draw() {

@@ -2,9 +2,9 @@
 
 A real AWS demo. Two cafes get the same problem. One loses your money, the other protects it.
 
-[![A customer taps Pay twice for a $5 coffee. The Forgetful Cafe charges $10, and the Careful Cafe charges $5.](docs/demo.gif)](https://d93wbr7f4yw25.cloudfront.net)
+[![A customer taps Pay twice for a $5 coffee. Normal Cafe charges $10, and My Cafe charges $5.](docs/demo.gif)](https://d93wbr7f4yw25.cloudfront.net)
 
-*Tapping Pay twice, sped up 2.5 times.*
+*Tapping Pay twice, sped up 1.5 times.*
 
 **[Try the live demo](https://d93wbr7f4yw25.cloudfront.net)**. No login, and no real money.
 
@@ -16,20 +16,20 @@ flowchart LR
 <details>
 <summary><b>What can go wrong, and what each cafe does</b></summary>
 
-| What goes wrong | The Forgetful Cafe | The Careful Cafe |
+| What goes wrong | Normal Cafe | My Cafe |
 |---|---|---|
 | You tap Pay twice | Charges you twice | Charges you once |
 | The barista drops your order | Keeps your money | Gives you a refund |
 | Someone else wants the last croissant | Sells it to both of you | Sells it once, and never charges the other customer |
 
-The Forgetful Cafe is wrong on purpose. In the code it is `naive`, and the Careful Cafe is `safe`.
+Normal Cafe is wrong on purpose. In the code it is `naive` or `forgetful`, and My Cafe is `safe` or `careful`.
 
 My first experiment, with only the double tap, is still at [`/double-tap.html`](https://d93wbr7f4yw25.cloudfront.net/double-tap.html).
 
 </details>
 
 <details>
-<summary><b>How the Careful Cafe protects your money</b></summary>
+<summary><b>How My Cafe protects your money</b></summary>
 
 - **Tapping twice:** both taps send the same payment key. The key is the order number, so the second tap finds the first order instead of making a new one.
 - **Messages that arrive twice:** Amazon SQS standard queues deliver each message *at least* once, not *exactly* once. So each step saves the order's new status together with its effect, such as the charge, in one DynamoDB transaction. It only works if the order still has the old status. A repeated step changes nothing.
@@ -48,11 +48,11 @@ Handling the same thing twice with the same result as once is called **idempoten
 
 1. **CloudFront** delivers the web page, which is stored in a private **S3** bucket.
 2. **API Gateway** receives your order and passes it to the `api` **Lambda** function, which sets the price and saves the order.
-3. `api` puts a message in the **SQS** queue of the cafe you are in. Each cafe has its own queue.
+3. `api` puts a message in an **SQS** queue. Each cafe has its own queue.
 4. The `naive` or `safe` **Lambda** function picks up the message, does one small step, and sends a message for the next step.
 5. Everything is saved in **DynamoDB**. The page reads the amounts from there.
 
-The panel next to the cafe shows these steps at reading speed. AWS is usually faster.
+Both cafes get your order at the same time. To see these steps with the real rows, open **See what happened on AWS** below the cafes.
 
 Everything is defined in Python with the AWS CDK, in [`stack.py`](stack.py).
 

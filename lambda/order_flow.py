@@ -30,7 +30,7 @@ import menu
 db = boto3.client("dynamodb")
 sqs = boto3.client("sqs")
 TABLE = os.environ["TABLE"]
-MAKE_SECONDS = 5  # how long the barista needs
+MAKE_SECONDS = 1  # how long the barista needs
 LOOK_SECONDS = 2  # the pause between looking at the shelf and taking the last croissant
 QUEUES = {"careful": "SAFE_QUEUE", "forgetful": "NAIVE_QUEUE"}
 
