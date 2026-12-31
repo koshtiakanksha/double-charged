@@ -52,7 +52,7 @@ Handling the same thing twice with the same result as once is called **idempoten
 4. The `naive` or `safe` **Lambda** function picks up the message, does one small step, and sends a message for the next step.
 5. Everything is saved in **DynamoDB**. The page reads the amounts from there.
 
-Both cafes get your order at the same time. To see these steps with the real rows, open **See what happened on AWS** below the cafes.
+Both cafes get your order at the same time. Below each cafe, the page shows these steps and the real rows.
 
 Everything is defined in Python with the AWS CDK, in [`stack.py`](stack.py).
 

@@ -68,11 +68,12 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 - [ ] Both cafes play the same story at the same time, with real orders. On phones, one above the other
 - [ ] New names for visitors: Normal Cafe and My Cafe. The code keeps the old names
-- [ ] A big scoreboard line under the title, with the real numbers
+- [ ] A game scoreboard with the real orders and mistakes, and my robot's count
 - [ ] One click starts a story. The menu and tables are behind "Change my order"
 - [ ] About 15 seconds, and never a result before AWS returns it
 - [ ] Two big results, one sentence on why, and "Try to break it another way"
-- [ ] "See what happened on AWS" is closed at first, and shows both cafes
+- [ ] What AWS does is always visible under each cafe, in a few words
+- [ ] Everything fits on one laptop screen. On a phone, a playing story fits on one screen
 - [ ] **(me)** Look at it, say yes to the push, deploy, and time each story on real AWS
 
 **Done when:** a friend sees the difference between the cafes in one story, without scrolling.
