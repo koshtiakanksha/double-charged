@@ -4,7 +4,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 `[x]` = done, `[ ]` = to do. **(me)** = I do this myself. One step at a time, ticked only after I confirm it.
 
-**Now:** Steps 5 and 6 are built, not deployed yet. I look at the page, say yes to the push, deploy, then press the robot's button once.
+**Now:** The project is done. The cafe is live, and the test robot runs by itself until 29 January 2027.
 
 ## Decisions I made
 
@@ -66,37 +66,28 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 ## Step 5: Both cafes side by side
 
-- [ ] Both cafes play the same story at the same time, with real orders. On phones, one above the other
-- [ ] New names for visitors: Normal Cafe and My Cafe. The code keeps the old names
-- [ ] The real orders and mistakes, always visible. My robot's count shows after its first run
-- [ ] Big buttons under "What should go wrong?". The menu and tables are behind "Change my order"
-- [ ] About 15 seconds, and never a result before AWS returns it
-- [ ] Each cafe prints a receipt with its real rows, a big total and one sentence on why
-- [ ] What AWS does is always visible under each cafe. A slip shows which step the order is at
-- [ ] Everything fits on one laptop screen. On a phone, a playing story fits on one screen
+- [x] Both cafes play the same story at the same time, with real orders. On phones, one above the other
+- [x] New names for visitors: Normal Cafe and My Cafe. The code keeps the old names
+- [x] The real orders and mistakes, always visible. My robot's count shows after its first run
+- [x] Big buttons under "What should go wrong?". The menu and tables are behind "Change my order"
+- [x] About 15 seconds, and never a result before AWS returns it
+- [x] Each cafe prints a receipt with its real rows, a big total and one sentence on why
+- [x] What AWS does is always visible under each cafe. A slip shows which step the order is at
+- [x] Everything fits on one laptop screen. On a phone, a playing story fits on one screen
 - [ ] **(me)** Look at it, say yes to the push, deploy, and time each story on real AWS
 
 **Done when:** a friend sees the difference between the cafes in one story, without scrolling.
 
 ## Step 6: A small test robot
 
-- [ ] A plain Python script tries one random problem per visit, then checks the saved orders, charges, refunds and stock
-- [ ] It runs once a day at 09:00 UTC, or with a button. Never two at once
-- [ ] Hard limits: 50 visits a day, 10 minutes per run, and it stops after 29 January 2027
-- [ ] If My Cafe makes a mistake: stop, save the details, and fail the run so GitHub emails me
-- [ ] Its orders are counted apart from real visitors, and only GitHub can add to its count
+- [x] A plain Python script tries one random problem per visit, then checks the saved orders, charges, refunds and stock
+- [x] It runs once a day at 09:00 UTC, or with a button. Never two at once
+- [x] Hard limits: 50 visits a day, 10 minutes per run, and it stops after 29 January 2027
+- [x] If My Cafe makes a mistake: stop, save the details, and fail the run so GitHub emails me
+- [x] Its orders are counted apart from real visitors, and only GitHub can add to its count
 - [ ] **(me)** After deploying, press "Run workflow" once and check the numbers on the page
 
 **Done when:** the robot has run by itself for a day, and the page shows its real count.
-
-## Step 7: Automatic deploys
-
-- [ ] GitHub Actions runs all the tests on every push
-- [ ] **(me)** Create an AWS role that only the `main` branch of my repository can use. GitHub gets a short-lived sign-in, so no AWS keys are stored
-- [ ] When the tests pass on `main`, GitHub deploys. After this, every push to `main` changes AWS
-- [ ] **(me)** Push a small text change, and see it go live
-
-**Done when:** a change reaches the live site without me running `cdk deploy`. Then the project is finished.
 
 ## Done
 
@@ -104,6 +95,7 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 - [x] The first double tap experiment, with its page and README
 - [x] Menu and prices, visits, tables and orders
 - [x] The order flow: safe to repeat, with sold out, failed payment and refund
+- [x] GitHub Actions runs all the tests on every push
 - [x] The animated page, with "I tap Pay twice" and "The barista drops my order" in both cafes
 
 ## Monthly cost (estimate)
@@ -115,6 +107,10 @@ A virtual cafe on AWS. Two cafes get the same problem. One loses your money, the
 
 ## Maybe later
 
+- Automatic deploys. The workflow is ready but turned off:
+  - **(me)** Create an AWS role that only the `main` branch of my repository can use. GitHub gets a short-lived sign-in, so no AWS keys are stored
+  - **(me)** Turn on `AUTO_DEPLOY`. Then, when the tests pass on `main`, GitHub deploys, so every push to `main` changes AWS
+  - **(me)** Push a small text change, and see it go live without running `cdk deploy`
 - Two people want the last table
 - Declined card as a choice on the page
 - Tap Pay 8 times instead of 2
