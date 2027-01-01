@@ -173,9 +173,9 @@ def test_details_are_kept_when_the_report_fails(site, monkeypatch, tmp_path):
 
 def test_the_limits_in_the_code(shop):
     rules = shop[0].robot_rules
-    assert (robot.VISITS_A_DAY, robot.RUN_SECONDS, robot.STOP_DATE) == (50, 540, "2027-01-29")
-    assert (rules.VISITS_A_DAY, rules.STOP_DATE) == ("50", "2027-01-29")
-    assert (date.fromisoformat(robot.STOP_DATE) - date(2026, 12, 30)).days == 30
+    assert (robot.VISITS_A_DAY, robot.RUN_SECONDS, robot.STOP_DATE) == (50, 540, "2027-01-24")
+    assert (rules.VISITS_A_DAY, rules.STOP_DATE) == ("50", "2027-01-24")
+    assert (date.fromisoformat(robot.STOP_DATE) - date(2026, 12, 30)).days == 25
 
 
 def test_the_server_allows_50_robot_visits_a_day_in_all_runs_together(site, monkeypatch):
@@ -295,7 +295,8 @@ def test_a_result_counts_once_and_only_for_a_robot_visit(site):
     assert site.score()["robot"] == {"tries": 1, "mistakes": 0}
 
 
-def test_robot_orders_and_visitor_orders_are_counted_apart(site, call, seated):
+def test_robot_orders_and_visitor_orders_are_counted_apart(site, call, seated, monkeypatch):
+    only(monkeypatch, robot.many_taps)  # many taps, but one order
     call("POST /visits/{id}/orders", seated, {"table": 3, "item": "tea", "options": {
         "size": "small", "milk": "whole", "extra": "none"}})
     site.work()
@@ -304,6 +305,7 @@ def test_robot_orders_and_visitor_orders_are_counted_apart(site, call, seated):
     score = site.score()
     assert (score["orders"], score["double_charges"], score["sold_twice"]) == (1, 0, 0)
     assert score["robot"] == {"tries": 1, "mistakes": 0}
+    assert score["robot_orders"] == 1  # the page adds this to the visitors' orders
 
 
 def test_robot_mistakes_do_not_reach_the_visitors_score(site, monkeypatch):

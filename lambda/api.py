@@ -111,6 +111,7 @@ def get_score():
     return reply(200, {
         **numbers(order_flow.SCORE, "orders", "double_charges", "sold_twice"),
         "robot": numbers(order_flow.ROBOT_SCORE, "tries", "mistakes"),
+        "robot_orders": numbers(order_flow.ROBOT_SCORE, "orders")["orders"],
     })
 
 

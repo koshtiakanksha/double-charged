@@ -24,7 +24,7 @@ AUDIENCE = "try-to-break-my-cafe-robot"  # who the pass is for. stack.py uses it
 
 # Hard limits. The server checks the first two again (lambda/robot_rules.py).
 VISITS_A_DAY = 50
-STOP_DATE = "2027-01-29"  # the last day it runs
+STOP_DATE = "2027-01-24"  # the last day it runs
 RUN_SECONDS = 540  # GitHub also stops the run after 10 minutes
 
 VISIT_SECONDS = 90  # how long one visit waits. A message that SQS retries needs a minute

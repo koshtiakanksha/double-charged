@@ -65,8 +65,8 @@ Everything is defined in Python with the AWS CDK, in [`stack.py`](stack.py).
 
 - **What it does:** each visit picks one random problem: 2 to 8 taps at once, a dropped order, or 2 to 5 people who want the last croissant. Then it checks the saved orders, charges, refunds and stock.
 - **If My Cafe makes a mistake:** the robot stops, saves the details, and the run fails, so GitHub can email me. A slow site also fails the run, but is not counted as a mistake.
-- **Limits:** 50 visits a day, 10 minutes per run, and it stops after 29 January 2027.
-- **Why you can trust the count:** only two addresses can change it, and they need a short pass signed by GitHub. API Gateway checks the signature, then [my code](lambda/robot_rules.py) checks that the pass is from this repository, its `main` branch and [this workflow](.github/workflows/robot.yml). The robot's orders are never mixed with real visitors' orders.
+- **Limits:** 50 visits a day, 10 minutes per run, and it stops after 24 January 2027.
+- **Why you can trust the count:** only two addresses can change it, and they need a short pass signed by GitHub. API Gateway checks the signature, then [my code](lambda/robot_rules.py) checks that the pass is from this repository, its `main` branch and [this workflow](.github/workflows/robot.yml). The robot's orders are saved apart from real visitors' orders, and the page shows them added together.
 
 </details>
 

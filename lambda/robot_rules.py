@@ -2,7 +2,7 @@
 import time
 
 VISITS_A_DAY = "50"
-STOP_DATE = "2027-01-29"  # the last day it may visit
+STOP_DATE = "2027-01-24"  # the last day it may visit
 
 # GitHub signs a pass for each run, and API Gateway checks that signature.
 # But every GitHub user can get a signed pass, so these lines must match too:

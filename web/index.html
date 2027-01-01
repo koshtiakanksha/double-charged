@@ -345,16 +345,16 @@ async function showScore() {
   if (document.hidden) return;
   const score = $("#score");
   try {
-    const { orders, double_charges, sold_twice, robot } = await call("/score");
-    const mistakes = double_charges + sold_twice;
+    const { orders, double_charges, sold_twice, robot, robot_orders = 0 } = await call("/score");
+    const mistakes = double_charges + sold_twice + (robot?.mistakes ?? 0);
     const part = (number, word) => {
       const span = make("span");
       span.append(make("b", number.toLocaleString("en")), word + (number === 1 ? "" : "s"));
       return span;
     };
-    score.replaceChildren(make("span", "My Cafe so far:", "more"), part(orders, "order"), part(mistakes, "mistake"));
-    if (robot?.tries) {  // only after it has really run
-      score.append(make("span", `My robot tried ${robot.tries.toLocaleString("en")} time${robot.tries === 1 ? "" : "s"}. Mistakes: ${robot.mistakes.toLocaleString("en")}.`, "more robot"));
+    score.replaceChildren(make("span", "My Cafe so far:", "more"), part(orders + robot_orders, "order"), part(mistakes, "mistake"));
+    if (robot_orders) {  // say so, because not every order is from a person
+      score.append(make("span", "From visitors and my test robot.", "more robot"));
     }
     score.hidden = false;
   } catch {
